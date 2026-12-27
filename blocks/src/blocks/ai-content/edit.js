@@ -25,7 +25,9 @@ const Edit = ( { attributes, setAttributes } ) => {
 			if ( response.ok ) {
 				return response.json();
 			}
-		} ).then( ( shortcodesData ) => {
+		} ).then( ( data ) => {
+			// request fails if the module is not active
+			const shortcodesData = Array.isArray( data ) ? data : [];
 			setShortcodes( shortcodesData );
 			setAttributes( { shortcodeObject: shortcodesData.filter( ( shortcodeObj ) => Number( shortcodeObj.shortcode_id ) === attributes.shortcodeId )[ 0 ] } );
 		} );

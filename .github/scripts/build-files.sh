@@ -30,7 +30,8 @@ cd ../../../../
 find . -type d -name 'docs' -exec rm -r {} \; || true
 
 # Removing CodeSniffer
-rm -rf squizlabs automattic bin dealerdirect fidry humbug nikic sirbrillig webmozart wp-coding-standards
+# plugin uses just the prefixed version of flowhunt sdk
+rm -rf flowhunt squizlabs automattic bin dealerdirect fidry humbug nikic sirbrillig webmozart wp-coding-standards
 cd composer
 rm -rf installers autoload_classmap.php autoload_files.php autoload_namespaces.php autoload_psr4.php installed.json installed.php InstalledVersions.php
 cd ../../

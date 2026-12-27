@@ -22,4 +22,15 @@ return array(
 		Finder::create()->files()->in( 'vendor/flowhunt/flowhunt-php-sdk' )->exclude( 'test' )->name( array( '*.php', 'LICENSE', 'composer.json' ) ),
 	),
 
+	// php-scoper does not prefix class names in list types, e.g. '\FlowHunt\Model\TaskResponse[]'
+	'patchers' => array(
+		static function ( string $file_path, string $prefix, string $content ): string {
+			if ( false === strpos( $file_path, 'flowhunt-php-sdk' ) ) {
+				return $content;
+			}
+
+			return preg_replace( '/(?<!' . $prefix . ')(?<!\\\\)(\\\\{1,2})FlowHunt(\\\\{1,2})Model/', '$1' . $prefix . '$2FlowHunt$2Model', $content );
+		},
+	),
+
 );
