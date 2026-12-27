@@ -27,6 +27,9 @@ export default defineConfig( {
 			},
 		} ),
 	],
+	resolve: {
+		dedupe: [ 'react', 'react-dom' ], // elements shared with admin have to use the same react instance
+	},
 	server: {
 		port: 1337,
 	},
