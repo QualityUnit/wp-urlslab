@@ -16,9 +16,9 @@
  * Plugin Name:       URLsLab
  * Plugin URI:        https://github.com/QualityUnit/wp-urlslab
  * Description:       URLsLab WordPress Plugin to optimize your website for search engines and enhance automatically content
- * Version: 2.132.7
+ * Version: 2.133.0
  * Requires at least: 6.0
- * Tested up to:      7.1
+ * Tested up to:      7.2
  * Requires PHP:      8.1
  * Author:            URLsLab
  * Author URI:        https://www.urlslab.com
@@ -31,7 +31,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'URLSLAB_VERSION', '2.132.7' );
+define( 'URLSLAB_VERSION', '2.133.0' );
 define( 'URLSLAB_VERSION_SETTING', 'urlslab_ver' );
 define( 'URLSLAB_PLUGIN', __FILE__ );
 

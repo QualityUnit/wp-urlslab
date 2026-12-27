@@ -2,9 +2,9 @@
 Contributors: urlslab
 Tags: seo, ai, performance, cache, internal links
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.132.7
+Stable tag: 2.133.0
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,13 @@ If your website breaks after activating or updating a plugin, first deactivate t
 Headers with the forwarded IP address are used only if the request was delivered by a trusted proxy, because anybody can send them. Cloudflare and proxies in private networks are trusted automatically. If you use another public proxy (e.g. Amazon CloudFront), add its addresses to `wp-config.php`: `define( 'URLSLAB_TRUSTED_PROXIES', '203.0.113.10, 198.51.100.0/24' );`
 
 == Changelog ==
+
+= 2.133.0 - 2026-12-27 =
+
+* Tested with WordPress 7.2
+* Security hardening of REST API permissions and input validation, update is recommended
+* Updated all PHP and JavaScript libraries to their latest versions
+* Fixed AI Content block crashing in the editor when the AI Content module is not active
 
 = 2.132.7 - 2026-11-22 =
 
