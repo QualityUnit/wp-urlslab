@@ -17,6 +17,8 @@ return array(
 		Finder::create()->files()->in( 'vendor/guzzlehttp/guzzle' )->name( array( '*.php', 'LICENSE', 'composer.json' ) ),
 		Finder::create()->files()->in( 'vendor/guzzlehttp/promises' )->name( array( '*.php', 'LICENSE', 'composer.json' ) ),
 		Finder::create()->files()->in( 'vendor/guzzlehttp/psr7' )->name( array( '*.php', 'LICENSE', 'composer.json' ) ),
+		// guzzle calls trigger_deprecation() function from this package
+		Finder::create()->files()->in( 'vendor/symfony/deprecation-contracts' )->name( array( '*.php', 'LICENSE', 'composer.json' ) ),
 		Finder::create()->files()->in( 'vendor/flowhunt/flowhunt-php-sdk' )->name( array( '*.php', 'LICENSE', 'composer.json' ) ),
 	),
 
