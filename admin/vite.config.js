@@ -21,9 +21,7 @@ export default defineConfig( {
 			exclude: /spritemap\.svg$/, // optimizer would remove all symbols, they are referenced just from js
 		} ),
 		svgr(),
-		react( {
-			jsxRuntime: 'classic',
-		} ),
+		react(), // automatic jsx runtime, classic one would use global React from WordPress instead of the bundled version
 		Unfonts( {
 			google: {
 				families: [

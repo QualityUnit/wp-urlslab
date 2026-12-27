@@ -50,12 +50,12 @@ function DashboardModule( { module, labelsList, showPaidModulePopup, onboardingD
 			className={
 				classNames( [
 					'urlslab-dashboardmodule',
-					handleSwitch.isLoading ? 'activating' : null,
+					handleSwitch.isPending ? 'activating' : null,
 					isActive ? 'active' : null,
 				] )
 			}
 		>
-			{ handleSwitch.isLoading
+			{ handleSwitch.isPending
 				? <div className="urlslab-dashboardmodule-activating">{ isActive ? __( 'Deactivating…', 'urlslab' ) : __( 'Activating…', 'urlslab' ) }</div>
 				: ''
 			}

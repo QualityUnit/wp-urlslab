@@ -20,7 +20,7 @@ function RefreshTableButton( { noCount } ) {
 		} );
 
 		if ( ! noCount ) {
-			queryClient.invalidateQueries( [ slug, 'count' ] );
+			queryClient.invalidateQueries( { queryKey: [ slug, 'count' ] } );
 		}
 	};
 

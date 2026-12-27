@@ -26,7 +26,7 @@ export default function SuggestInputField( props ) {
 
 	const suggestedDomains = useMemo( () => input ? [ input ] : [], [ input ] );
 
-	const { data, isLoading } = useQuery( {
+	const { data, isPending: isLoading } = useQuery( {
 		queryKey: [ input ],
 		queryFn: async () => {
 			let result;

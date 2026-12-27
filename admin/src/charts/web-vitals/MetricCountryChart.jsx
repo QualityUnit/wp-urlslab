@@ -15,7 +15,7 @@ const MetricCountryChart = memo( () => {
 	const { slug, queryData, selectedMetric } = useContext( WebVitalsChartsContext );
 	const { shortenedMetricTypes } = useMetricTypes( slug );
 	const { isSuccessColumnTypes, isLoadingColumnTypes } = useColumnTypesQuery( slug );
-	const { data, isSuccess: isSuccessChartData, isLoading: isLoadingChartData, isFetching: isFetchingChartData } = useChartQuery( 'web-vitals/charts/country', queryData, chartDataFormatMap );
+	const { data, isSuccess: isSuccessChartData, isPending: isLoadingChartData, isFetching: isFetchingChartData } = useChartQuery( 'web-vitals/charts/country', queryData, chartDataFormatMap );
 
 	const isLoading = isLoadingChartData || isLoadingColumnTypes;
 	const isSuccess = isSuccessChartData && isSuccessColumnTypes;

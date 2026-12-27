@@ -33,7 +33,7 @@ const StepApiKey = ( { apiSetting } ) => {
 			hideWpHeaderNoApiNotification();
 			const updatedGeneralData = await response.json();
 			queryClient.setQueryData( [ 'general' ], updatedGeneralData );
-			queryClient.invalidateQueries( [ 'credits' ] );
+			queryClient.invalidateQueries( { queryKey: [ 'credits' ] } );
 			// activate serp module for paid user, needed in next steps
 			await postFetchModules( [ { id: 'serp', active: true } ] );
 

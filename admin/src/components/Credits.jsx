@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { useI18n } from '@wordpress/react-i18n/';
+import { useI18n } from '@wordpress/react-i18n';
 
 import useCreditsQuery from '../queries/useCreditsQuery';
 import Loader from '../assets/images/icons/icon-loading-input.svg?react';

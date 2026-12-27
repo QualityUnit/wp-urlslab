@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import useChangeRow from '../../hooks/useChangeRow';
@@ -60,7 +60,7 @@ export default function TableInit() {
 function TagsLabels() {
 	const queryClient = useQueryClient();
 	const possibleModules = useRef( { all: __( 'All Modules', 'urlslab' ) } );
-	const { data: modules, isLoading: isLoadingModules } = useLabelModulesQuery();
+	const { data: modules, isPending: isLoadingModules } = useLabelModulesQuery();
 
 	if ( modules && Object.keys( modules ).length ) {
 		possibleModules.current = { ...possibleModules.current, ...modules };

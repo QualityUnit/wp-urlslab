@@ -106,6 +106,7 @@ const AreaChart = ( { data, height, xAxisKey, chartsMapper, colorsMapper, legend
 					<RechartsAreaChart
 						height={ height }
 						data={ data }
+						accessibilityLayer={ false } // focus of controls in legend would open tooltip
 						margin={ {
 							top: hideLegend ? 15 : 5, // default: 5
 						} }

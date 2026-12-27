@@ -2,7 +2,7 @@
 *   Hook to get data for charts
 */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { postFetch } from '../api/fetching';
 
 const useChartQuery = ( slug, data, dataHandler ) => {
@@ -20,8 +20,8 @@ const useChartQuery = ( slug, data, dataHandler ) => {
 			return null;
 		},
 		refetchOnWindowFocus: false,
-		keepPreviousData: true,
-		cacheTime: Infinity,
+		placeholderData: keepPreviousData,
+		gcTime: Infinity,
 		staleTime: Infinity,
 	} );
 };

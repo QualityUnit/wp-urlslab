@@ -37,7 +37,7 @@ function DeletePanel( { title, text, buttonText, buttonIcon, action } ) {
 				setDeleteProgress( 100 );
 				clearInterval( );
 				handleClose();
-				queryClient.invalidateQueries( [ slug ] );
+				queryClient.invalidateQueries( { queryKey: [ slug ] } );
 			}
 		},
 	} );

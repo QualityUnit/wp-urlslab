@@ -1,7 +1,7 @@
 import { useRef, useCallback, useState, useEffect, memo, createContext, useMemo } from 'react';
 import { __ } from '@wordpress/i18n';
 import classNames from 'classnames';
-import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { columnResizingFeature, columnSizingFeature, columnVisibilityFeature, rowSelectionFeature, tableFeatures, useTable } from '@tanstack/react-table';
 
 import useTableStore from '../hooks/useTableStore';
 import useUserLocalData from '../hooks/useUserLocalData';
@@ -22,6 +22,16 @@ import '../assets/styles/components/_TableComponent.scss';
 
 export const TableContext = createContext( {} );
 
+// stable reference, store selector can not return new object on every call
+const emptyObject = {};
+
+const features = tableFeatures( {
+	columnVisibilityFeature,
+	columnSizingFeature,
+	columnResizingFeature,
+	rowSelectionFeature,
+} );
+
 const Table = ( { resizable, children, className, columns, data, initialState, returnTable, referrer, loadingRows, closeableRowActions = true, disableAddNewTableRecord = false, customSlug, containerSxStyles, maxRowsReachedText } ) => {
 	const tableContainerRef = useRef();
 	const rowActionsInitialized = useRef( false );
@@ -33,7 +43,7 @@ const Table = ( { resizable, children, className, columns, data, initialState, r
 
 	const setUserLocalData = useUserLocalData( ( state ) => state.setUserLocalData );
 	const getUserLocalData = useUserLocalData( ( state ) => state.getUserLocalData );
-	const columnVisibility = useUserLocalData( ( state ) => state.userData[ slug ]?.columnVisibility || initialState?.columnVisibility || {} );
+	const columnVisibility = useUserLocalData( ( state ) => state.userData[ slug ]?.columnVisibility || initialState?.columnVisibility || emptyObject );
 
 	const [ rowSelection, setRowSelection ] = useState( {} );
 
@@ -65,7 +75,8 @@ const Table = ( { resizable, children, className, columns, data, initialState, r
 		}
 	}
 
-	const table = useReactTable( {
+	const table = useTable( {
+		features,
 		columns: useMemo( () => columns, [ columns ] ),
 		data,
 		defaultColumn: {
@@ -81,15 +92,18 @@ const Table = ( { resizable, children, className, columns, data, initialState, r
 		enableRowSelection: true,
 		onColumnVisibilityChange: setColumnVisibility,
 		onRowSelectionChange: setRowSelection,
-		getCoreRowModel: getCoreRowModel(),
-	}, );
+	} );
+
+	// useTable returns a new object after every change, methods always work with the same table instance.
+	// Keep one reference for the store, otherwise every render would update store and render its subscribers again.
+	const [ storedTable ] = useState( table );
 
 	useEffect( () => {
 		useTableStore.setState( () => ( {
 			tables: {
 				...useTableStore.getState().tables,
 				[ slug ]: {
-					...useTableStore.getState().tables[ slug ], table, selectedRows: rowSelection,
+					...useTableStore.getState().tables[ slug ], table: storedTable, selectedRows: rowSelection,
 				},
 			},
 		} ) );
@@ -106,7 +120,7 @@ const Table = ( { resizable, children, className, columns, data, initialState, r
 			}
 		} );
 		resizeWatcher.observe( document.documentElement );
-	}, [ rowSelection, slug, table ] );
+	}, [ rowSelection, slug, storedTable ] );
 
 	if ( table && returnTable ) {
 		returnTable( table );

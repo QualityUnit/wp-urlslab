@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, memo } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 import DatePicker from 'react-datepicker';
 
 import {
@@ -278,7 +278,7 @@ const TableEditorManager = memo( ( { slug } ) => {
 			<span className="urlslab-inputField-label flex flex-align-center mb-xs ">{ __( 'Valid until', 'urlslab' ) }</span>
 			<DatePicker
 				className="urlslab-input"
-				selected={ rowToEdit?.valid_until && notNullishDate( rowToEdit?.valid_until ) ? new Date( rowToEdit?.valid_until ) : '' }
+				selected={ rowToEdit?.valid_until && notNullishDate( rowToEdit?.valid_until ) ? new Date( rowToEdit?.valid_until ) : null }
 				onChange={ ( val ) => {
 					if ( val ) {
 						const { correctedDateFormatted } = dateWithTimezone( val );

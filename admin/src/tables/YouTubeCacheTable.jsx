@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 import {
 	useInfiniteFetch, SortBy, Loader, Table, ModuleViewHeaderBottom, TooltipSortingFiltering, SvgIcon, Tooltip, IconButton, RowActionButtons, DateTimeFormat, Stack, TableSelectCheckbox,
 } from '../lib/tableImports';

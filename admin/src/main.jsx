@@ -1,5 +1,5 @@
 import React from 'react';
-import { createRoot } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 
 import {
 	QueryClient,
@@ -11,7 +11,7 @@ import App from './App';
 const queryClient = new QueryClient( {
 	defaultOptions: {
 		queries: {
-			cacheTime: 1000 * 60 * 60 * 24, // 24 hours
+			gcTime: 1000 * 60 * 60 * 24, // 24 hours
 			refetchOnWindowFocus: false,
 			refetchOnReconnect: false,
 			refetchOnMount: false,

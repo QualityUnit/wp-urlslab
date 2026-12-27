@@ -19,7 +19,7 @@ export const savePromptTemplate = async ( templateData, actions, queryClient ) =
 
 	if ( response.ok ) {
 		setNotification( 'new-prompt-template', { message: __( 'Template saved successfully.', 'urlslab' ), status: 'success' } );
-		queryClient.invalidateQueries( [ 'prompt-template' ] );
+		queryClient.invalidateQueries( { queryKey: [ 'prompt-template' ] } );
 		actions.aiGeneratorHelpersCallback( { templateName: templateData.template_name } );
 		actions.newPromptDataCallback( newPromptDefaults );
 		return;
@@ -50,12 +50,12 @@ export const scalableGeneratorImportKeywords = async ( {
 		setAIGeneratorScalableHelpers( { importStatus: val } );
 
 		if ( importCounter === 0 ) {
-			queryClient.invalidateQueries( [ slug ] );
+			queryClient.invalidateQueries( { queryKey: [ slug ] } );
 		}
 
 		if ( val === 100 ) {
 			importCounter = 0;
-			queryClient.invalidateQueries( [ slug ] );
+			queryClient.invalidateQueries( { queryKey: [ slug ] } );
 			setTimeout( () => {
 				finishCallback();
 			}, 1000 );

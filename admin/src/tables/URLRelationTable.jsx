@@ -1,5 +1,5 @@
 import { useEffect, useMemo, memo, useState } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 import {
 	useInfiniteFetch,
 	SortBy,

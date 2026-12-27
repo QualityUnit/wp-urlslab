@@ -192,20 +192,7 @@ const WorldMapChart = ( { data, optionsMapper, colorsMapper, countryColorKey, ha
 										onMouseLeave={ () => {
 											setTooltip( '' );
 										} }
-										style={ {
-											default: {
-												fill: fillColor,
-												outline: 'none',
-											},
-											hover: {
-												fill: fillColor,
-												outline: 'none',
-											},
-											pressed: {
-												fill: fillColor,
-												outline: 'none',
-											},
-										} }
+										style={ { fill: fillColor, outline: 'none' } }
 									/>;
 								} )
 							}

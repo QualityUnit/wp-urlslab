@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { VitePluginFonts } from 'vite-plugin-fonts';
+// eslint-disable-next-line import/no-unresolved
+import Unfonts from 'unplugin-fonts/vite';
 import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
 import svgr from 'vite-plugin-svgr';
 
@@ -11,7 +12,7 @@ export default defineConfig( {
 		ViteImageOptimizer(),
 		svgr(),
 		react(),
-		VitePluginFonts( {
+		Unfonts( {
 			google: {
 				families: [
 					{

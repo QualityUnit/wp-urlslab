@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { ScriptData } from './types';
 import { appId } from '../main';
 
@@ -10,7 +10,7 @@ declare const wp: any; // used any type until wordpress provide better typing
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 declare const elementor: any; // used any type until wordpress provide better typing
 
-export const useOutsideClick = <T extends HTMLElement>( ref: React.RefObject<T>, callback: () => void ) => {
+export const useOutsideClick = <T extends HTMLElement>( ref: React.RefObject<T | null>, callback: () => void ) => {
 	useEffect( () => {
 		const handleClick = ( event: MouseEvent ) => {
 			if ( ref.current && ! ref.current.contains( event.target as Node ) ) {
@@ -24,7 +24,7 @@ export const useOutsideClick = <T extends HTMLElement>( ref: React.RefObject<T>,
 	}, [ ref, callback ] );
 };
 
-export const useEditorListener = ( Button: JSX.Element ) => {
+export const useEditorListener = ( Button: React.JSX.Element ) => {
 	useEffect( () => {
 		if ( scriptData.editor_type === 'gutenberg' ) {
 		// subscribe to editor, node for button may
@@ -57,10 +57,10 @@ export const useEditorListener = ( Button: JSX.Element ) => {
 	}, [ Button ] );
 };
 
-const createButton = ( Button: JSX.Element, referenceNode:HTMLDivElement, before = false ) => {
+const createButton = ( Button: React.JSX.Element, referenceNode:HTMLDivElement, before = false ) => {
 	const node = document.createElement( 'div' );
 	node.id = `${ appId }-button-wrapper`;
 	referenceNode.parentNode?.insertBefore( node, before ? referenceNode : referenceNode.nextSibling );
-	ReactDOM.render( Button, node );
+	createRoot( node ).render( Button );
 };
 

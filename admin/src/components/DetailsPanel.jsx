@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { __ } from '@wordpress/i18n';
 
@@ -94,6 +94,7 @@ function DetailsPanel() {
 			}
 			return { allRows: [], url };
 		},
+		initialPageParam: '',
 		getNextPageParam: ( { allRows } ) => {
 			if ( allRows.length < maxRows ) {
 				return undefined;
@@ -101,9 +102,9 @@ function DetailsPanel() {
 			const lastRowId = allRows[ allRows?.length - 1 ][ listId ] ?? undefined;
 			return { lastRowId };
 		},
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		refetchOnWindowFocus: false,
-		cacheTime: Infinity,
+		gcTime: Infinity,
 		staleTime: Infinity,
 	} );
 

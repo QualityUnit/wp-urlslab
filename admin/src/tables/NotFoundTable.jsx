@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -208,7 +208,7 @@ const TableCreateRedirectManager = memo( ( { slug } ) => {
 
 		if ( response.ok ) {
 			setNotification( actionSlug, { message: __( 'Row has been added.', 'urlslab' ), status: 'success' } );
-			queryClient.invalidateQueries( [ actionSlug ], { refetchType: 'all' } );
+			queryClient.invalidateQueries( { queryKey: [ actionSlug ], refetchType: 'all' } );
 			return false;
 		}
 

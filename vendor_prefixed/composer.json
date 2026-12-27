@@ -12,7 +12,10 @@
       "FlowHunt_Vendor\\Psr\\Container\\": "psr/container/src",
       "FlowHunt_Vendor\\Psr\\Http\\Message\\": "psr/http-message/src",
       "FlowHunt_Vendor\\FlowHunt\\": "flowhunt-client/flowhunt/flowhunt-php-sdk/lib"
-    }
+    },
+    "files": [
+      "flowhunt-client/symfony/deprecation-contracts/function.php"
+    ]
   },
   "config": {
     "vendor-dir": "./"
