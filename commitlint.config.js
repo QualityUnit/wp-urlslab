@@ -1,5 +1,7 @@
 module.exports = {
 	extends: [ '@commitlint/config-conventional' ],
+	// merge commits of dependabot branches, like the default ignored "Merge pull request #1"
+	ignores: [ ( message ) => /^Merge dependabot PR #\d+\s*$/.test( message ) ],
 	plugins: [
 		{
 			rules: {
