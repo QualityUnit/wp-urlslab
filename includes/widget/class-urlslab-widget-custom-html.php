@@ -329,8 +329,7 @@ class Urlslab_Widget_Custom_Html extends Urlslab_Widget {
 							break;
 						}
 					} else {
-						list( $subnet_ip, $subnet_mask ) = explode( '/', $ip_pattern );
-						if ( ( ip2long( $visitor_ip ) & ~( 1 << ( 32 - $subnet_mask ) - 1 ) ) == ip2long( $subnet_ip ) ) {
+						if ( Urlslab_Visitor_Ip::is_in_network( $visitor_ip, $ip_pattern ) ) {
 							$has_ip = true;
 							break;
 						}

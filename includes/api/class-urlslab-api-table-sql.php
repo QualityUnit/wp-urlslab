@@ -375,10 +375,10 @@ class Urlslab_Api_Table_Sql {
 
 	public function add_sorting( array $columns, WP_REST_Request $request ) {
 		$column_names = array_keys( $columns );
-		if ( ! empty( $columns ) && isset( $request->get_json_params()['sorting'] ) ) {
+		if ( ! empty( $columns ) && isset( $request->get_json_params()['sorting'] ) && is_array( $request->get_json_params()['sorting'] ) ) {
 			foreach ( $request->get_json_params()['sorting'] as $sorting ) {
-				if ( isset( $sorting['col'] ) && in_array( $sorting['col'], $column_names ) ) {
-					if ( isset( $sorting['dir'] ) && 'DESC' === strtoupper( $sorting['dir'] ) ) {
+				if ( is_array( $sorting ) && isset( $sorting['col'] ) && is_string( $sorting['col'] ) && in_array( $sorting['col'], $column_names, true ) ) {
+					if ( isset( $sorting['dir'] ) && is_string( $sorting['dir'] ) && 'DESC' === strtoupper( $sorting['dir'] ) ) {
 						$direction = 'DESC';
 					} else {
 						$direction = 'ASC';
@@ -389,23 +389,68 @@ class Urlslab_Api_Table_Sql {
 		}
 	}
 
+	/**
+	 * Logical operands come from the request body and are appended to the SQL query as they are, allow just known values.
+	 */
+	private function sanitize_operand( $operand ): string {
+		return is_string( $operand ) && 'OR' === strtoupper( trim( $operand ) ) ? 'OR' : 'AND';
+	}
+
+	/**
+	 * Values come from the request body, make sure each filter has expected structure before it is used to build the query.
+	 */
+	private function is_valid_filter( $filter, array $columns ): bool {
+		if ( ! is_array( $filter ) || ! isset( $filter['col'] ) || ! is_string( $filter['col'] ) || ! isset( $columns[ $filter['col'] ] ) ) {
+			return false;
+		}
+
+		$operator = $filter['op'] ?? '=';
+		$value    = $filter['val'] ?? '';
+		switch ( $operator ) {
+			case 'IN':
+			case 'NOTIN':
+				if ( is_array( $value ) ) {
+					return ! empty( $value ) && count( $value ) === count( array_filter( $value, 'is_scalar' ) );
+				}
+
+				return is_scalar( $value );
+
+			case 'BETWEEN':
+				return is_array( $value ) && isset( $value['min'], $value['max'] ) && is_scalar( $value['min'] ) && is_scalar( $value['max'] );
+
+			default:
+				return is_string( $operator ) && is_scalar( $value );
+		}
+	}
+
+	private function normalize_filter( array $filter ): array {
+		$filter['op']  = $filter['op'] ?? '=';
+		$filter['val'] = $filter['val'] ?? '';
+
+		return $filter;
+	}
+
 	private function add_filter_array( string $operand, array $columns, array $filters ) {
+		$operand = $this->sanitize_operand( $operand );
 		if ( ! empty( $filters ) ) {
 			$this->add_filter_str( '(', $operand );
 			foreach ( $filters as $filter ) {
-				if ( isset( $filter['cond'] ) ) {
+				if ( is_array( $filter ) && isset( $filter['cond'] ) ) {
 					if ( isset( $filter['filters'] ) && is_array( $filter['filters'] ) ) {
-						$this->add_filter_array( $filter['cond'], $columns, $filter['filters'] );
+						$this->add_filter_array( $this->sanitize_operand( $filter['cond'] ), $columns, $filter['filters'] );
 					}
-				} else if ( isset( $filter['col'] ) && isset( $columns[ $filter['col'] ] ) ) {
+				} else if ( $this->is_valid_filter( $filter, $columns ) ) {
 					if ( isset( $this->where_sql[ count( $this->where_sql ) - 1 ] ) && '(' !== $this->where_sql[ count( $this->where_sql ) - 1 ] ) {
 						$this->add_filter_str( $operand );
 					}
-					$this->add_filter( $filter, $columns[ $filter['col'] ] );
+					$this->add_filter( $this->normalize_filter( $filter ), $columns[ $filter['col'] ] );
 				}
 			}
 			if ( isset( $this->where_sql[ count( $this->where_sql ) - 1 ] ) && '(' === $this->where_sql[ count( $this->where_sql ) - 1 ] ) {
-				unset( $this->where_sql[ count( $this->where_sql ) - 1 ] );
+				array_pop( $this->where_sql );
+				if ( in_array( end( $this->where_sql ), array( 'AND', 'OR' ), true ) ) {
+					array_pop( $this->where_sql ); // operand without second part of the condition
+				}
 			} else {
 				$this->add_filter_str( ')' );
 			}
@@ -413,23 +458,27 @@ class Urlslab_Api_Table_Sql {
 	}
 
 	private function add_having_filter_array( string $operand, array $columns, array $filters ) {
+		$operand = $this->sanitize_operand( $operand );
 		if ( ! empty( $filters ) ) {
 			$this->add_having_filter_str( '(', $operand );
 			foreach ( $filters as $filter ) {
-				if ( isset( $filter['cond'] ) ) {
+				if ( is_array( $filter ) && isset( $filter['cond'] ) ) {
 					if ( isset( $filter['filters'] ) && is_array( $filter['filters'] ) ) {
-						$this->add_having_filter_array( $filter['cond'], $columns, $filter['filters'] );
+						$this->add_having_filter_array( $this->sanitize_operand( $filter['cond'] ), $columns, $filter['filters'] );
 					}
-				} else if ( isset( $filter['col'] ) && isset( $columns[ $filter['col'] ] ) ) {
+				} else if ( $this->is_valid_filter( $filter, $columns ) ) {
 					if ( isset( $this->having_sql[ count( $this->having_sql ) - 1 ] ) && '(' !== $this->having_sql[ count( $this->having_sql ) - 1 ] ) {
 						$this->add_having_filter_str( $operand );
 					}
-					$this->add_having_filter( $filter, $columns[ $filter['col'] ] );
+					$this->add_having_filter( $this->normalize_filter( $filter ), $columns[ $filter['col'] ] );
 				}
 			}
 			//invalid filter validation
 			if ( isset( $this->having_sql[ count( $this->having_sql ) - 1 ] ) && '(' === $this->having_sql[ count( $this->having_sql ) - 1 ] ) {
-				unset( $this->having_sql[ count( $this->having_sql ) - 1 ] );
+				array_pop( $this->having_sql );
+				if ( in_array( end( $this->having_sql ), array( 'AND', 'OR' ), true ) ) {
+					array_pop( $this->having_sql ); // operand without second part of the condition
+				}
 			} else {
 				$this->add_having_filter_str( ')' );
 			}
@@ -437,14 +486,14 @@ class Urlslab_Api_Table_Sql {
 	}
 
 	public function add_filter_str( string $control_string, $prefix_operand = false ) {
-		if ( false !== $prefix_operand && isset( $this->where_sql[ count( $this->where_sql ) - 1 ] ) && ')' === $this->where_sql[ count( $this->where_sql ) - 1 ] ) {
+		if ( false !== $prefix_operand && ! empty( $this->where_sql ) && ! in_array( end( $this->where_sql ), array( '(', 'AND', 'OR' ), true ) ) {
 			$this->add_filter_str( $prefix_operand );
 		}
 		$this->where_sql[] = $control_string;
 	}
 
 	public function add_having_filter_str( string $control_string, $prefix_operand = false ) {
-		if ( false !== $prefix_operand && isset( $this->having_sql[ count( $this->having_sql ) - 1 ] ) && ')' === $this->having_sql[ count( $this->having_sql ) - 1 ] ) {
+		if ( false !== $prefix_operand && ! empty( $this->having_sql ) && ! in_array( end( $this->having_sql ), array( '(', 'AND', 'OR' ), true ) ) {
 			$this->add_having_filter_str( $prefix_operand );
 		}
 		$this->having_sql[] = $control_string;

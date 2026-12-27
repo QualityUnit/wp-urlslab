@@ -1,6 +1,8 @@
 import { memo, useRef, useState } from 'react';
 import { useI18n } from '@wordpress/react-i18n';
-import { Editor as TinyMCE } from '@tinymce/tinymce-react/lib/cjs/main/ts/components/Editor';
+import { Editor as TinyMCE } from '@tinymce/tinymce-react';
+
+import '../../lib/tinymce';
 
 import { createPost } from '../../api/generatorApi';
 import useAIGenerator from '../../hooks/useAIGenerator';
@@ -40,6 +42,7 @@ const ContentGeneratorEditor = () => {
 
 				value={ aiGeneratorManualHelpers.editorVal }
 				onEditorChange={ ( input ) => setAIGeneratorManualHelpers( { editorVal: input } ) }
+				licenseKey="gpl"
 				init={ {
 					skin: false,
 					content_css: false,

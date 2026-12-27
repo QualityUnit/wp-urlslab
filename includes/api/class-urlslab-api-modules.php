@@ -3,6 +3,13 @@
 class Urlslab_Api_Modules extends Urlslab_Api_Base {
 	const SLUG = 'module';
 
+	/**
+	 * Activation of modules changes behavior of the whole website, it is allowed just to administrators
+	 */
+	public function update_item_permissions_check( $request ) {
+		return $this->admin_permission_check( $request );
+	}
+
 	public function get_post_types( $request ) {
 		return Urlslab_Widget_Related_Resources::get_available_post_types();
 	}
@@ -35,7 +42,7 @@ class Urlslab_Api_Modules extends Urlslab_Api_Base {
 					),
 					'permission_callback' => array(
 						$this,
-						'get_items_permissions_check',
+						'update_item_permissions_check',
 					),
 				),
 			)

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { useI18n } from '@wordpress/react-i18n/';
 
 import useCreditsQuery from '../queries/useCreditsQuery';
-import { ReactComponent as Loader } from '../assets/images/icons/icon-loading-input.svg';
+import Loader from '../assets/images/icons/icon-loading-input.svg?react';
 
 const Credits = ( () => {
 	const { __ } = useI18n();

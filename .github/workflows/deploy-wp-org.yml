@@ -26,10 +26,12 @@ jobs:
           ref: ${{ inputs.tag }}
 
       - name: Verify Version Matches Tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          if [[ "$PACKAGE_VERSION" != "${{ inputs.tag }}" ]]; then
-            echo "package.json version ($PACKAGE_VERSION) does not match tag ${{ inputs.tag }}"
+          if [[ "$PACKAGE_VERSION" != "$INPUT_TAG" ]]; then
+            echo "package.json version ($PACKAGE_VERSION) does not match tag $INPUT_TAG"
             exit 1
           fi
           grep -q "Stable tag: ${PACKAGE_VERSION}" readme.txt || { echo "readme.txt Stable tag mismatch"; exit 1; }

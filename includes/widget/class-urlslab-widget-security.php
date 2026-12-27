@@ -165,6 +165,10 @@ class Urlslab_Widget_Security extends Urlslab_Widget {
 	}
 
 	private static function is_valid_csp_value( $value ): bool {
+		if ( ! is_string( $value ) || preg_match( '/[\x00-\x1F\x7F";,\\\\]/', $value ) ) {
+			return false;
+		}
+
 		// Split the directive value into parts to validate each source separately
 		$parts = explode( ' ', $value );
 
@@ -180,7 +184,7 @@ class Urlslab_Widget_Security extends Urlslab_Widget {
 				continue;
 			}
 
-			if ( ! preg_match( '/^\'nonce-[A-Za-z0-9+\/]+[=]{0,2}\'$|^\'sha(256|384|512)-[A-Za-z0-9+\/]+[=]{0,2}\'$|^((https?|wss?):\/\/)?[a-zA-Z0-9\-\.\*]+(:[0-9]+)?(\/.*)?$/', $part ) ) {
+			if ( ! preg_match( '/^\'nonce-[A-Za-z0-9+\/]+[=]{0,2}\'$|^\'sha(256|384|512)-[A-Za-z0-9+\/]+[=]{0,2}\'$|^((https?|wss?):\/\/)?[a-zA-Z0-9\-\.\*]+(:([0-9]+|\*))?(\/[^\s\'<>]*)?$/D', $part ) ) {
 				return false;
 			}
 		}

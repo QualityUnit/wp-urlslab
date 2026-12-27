@@ -1,8 +1,8 @@
 import React, { useCallback, useContext, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 
-import { ReactComponent as HourglassIcon } from '../assets/images/icons/icon-hourglass.svg';
-import { ReactComponent as CloseIcon } from '../assets/images/icons/icon-close.svg';
+import HourglassIcon from '../assets/images/icons/icon-hourglass.svg?react';
+import CloseIcon from '../assets/images/icons/icon-close.svg?react';
 import { Button, InputField, Tooltip } from '../elements/JSXElements';
 import { AppContext } from '../app/context';
 import { InfoTooltipIcon } from '../elements/InfoTooltipIcon';

@@ -10,7 +10,7 @@ import usePageTitle from '../hooks/usePageTitle';
 import CronRunner from './CronRunner';
 import Credits from './Credits';
 
-import { ReactComponent as Logo } from '../assets/images/urlslab-logo.svg';
+import Logo from '../assets/images/urlslab-logo.svg?react';
 
 function Header() {
 	const { __ } = useI18n();

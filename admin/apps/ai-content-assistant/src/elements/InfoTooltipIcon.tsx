@@ -1,6 +1,6 @@
 import React from 'react';
 import JSXIconButton from '../../../../src/elements/IconButton';
-import { ReactComponent as InfoIcon } from '../assets/images/icons/icon-info.svg';
+import InfoIcon from '../assets/images/icons/icon-info.svg?react';
 
 type InfoTooltipIconType = {
 	text: string

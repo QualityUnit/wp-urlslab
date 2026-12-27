@@ -165,7 +165,13 @@ class Urlslab_Tool_Htaccess {
 						strlen( $redirect->get_params() ) ||
 						strlen( $redirect->get_cookie() ) ||
 						Urlslab_Data_Redirect::NOT_FOUND_STATUS_ANY !== $redirect->get_if_not_found() ||
-						! is_numeric( $redirect->get_redirect_code() )
+						! is_numeric( $redirect->get_redirect_code() ) ||
+						300 > (int) $redirect->get_redirect_code() ||
+						399 < (int) $redirect->get_redirect_code() ||
+						(
+							Urlslab_Data_Redirect::MATCH_TYPE_REGEXP === $redirect->get_match_type() &&
+							! $this->is_valid_regexp( $redirect->get_match_url() )
+						)
 					) {
 						continue;
 					}
@@ -180,22 +186,22 @@ class Urlslab_Tool_Htaccess {
 					}
 
 					if ( strlen( $redirect->get_browser() ) ) {
-						$rules[]   = '	RewriteCond %{HTTP_USER_AGENT} ^.*' . preg_quote( $redirect->get_browser() ) . '.*$ [NC]';
+						$rules[]   = '	RewriteCond %{HTTP_USER_AGENT} ^.*' . $this->escape_regexp( preg_quote( $redirect->get_browser() ) ) . '.*$ [NC]';
 						$has_rules = true;
 					}
 
-					$appendix = ' [L,R=' . ( (int) $redirect->get_redirect_code() ) . ']';
+					$appendix = ' [L,R=' . ( (int) $redirect->get_redirect_code() ) . ( $this->is_encoded_static_url( $redirect->get_replace_url() ) ? ',NE' : '' ) . ']';
 					switch ( $redirect->get_match_type() ) {
 						case Urlslab_Data_Redirect::MATCH_TYPE_SUBSTRING:
-							$rules[]   = '	RewriteRule ^.*?' . preg_quote( $redirect->get_match_url() ) . '.*?$ ' . $redirect->get_replace_url() . $appendix;
+							$rules[]   = '	RewriteRule ^.*?' . $this->escape_regexp( preg_quote( $redirect->get_match_url() ) ) . '.*?$ ' . $this->escape_url( $redirect->get_replace_url() ) . $appendix;
 							$has_rules = true;
 							break;
 						case Urlslab_Data_Redirect::MATCH_TYPE_EXACT:
-							$rules[]   = '	RewriteRule ^' . preg_quote( $redirect->get_match_url() ) . '$ ' . $redirect->get_replace_url() . $appendix;
+							$rules[]   = '	RewriteRule ^' . $this->escape_regexp( preg_quote( $redirect->get_match_url() ) ) . '$ ' . $this->escape_url( $redirect->get_replace_url() ) . $appendix;
 							$has_rules = true;
 							break;
 						case Urlslab_Data_Redirect::MATCH_TYPE_REGEXP:
-							$rules[]   = '	RewriteRule ' . $redirect->get_match_url() . ' ' . $redirect->get_replace_url() . $appendix;
+							$rules[]   = '	RewriteRule ' . $this->escape_regexp( $redirect->get_match_url() ) . ' ' . $this->escape_url( $redirect->get_replace_url() ) . $appendix;
 							$has_rules = true;
 							break;
 						default:
@@ -226,16 +232,16 @@ class Urlslab_Tool_Htaccess {
 			$rules[] = '	Header always unset X-Frame-Options';
 
 			if ( ! empty( $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_REFERRER_POLICY ) ) && 'none' != $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_REFERRER_POLICY ) ) {
-				$rules[] = '	Header set Referrer-Policy "' . $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_REFERRER_POLICY ) . '"';
+				$rules[] = '	Header set Referrer-Policy "' . $this->escape_header( (string) $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_REFERRER_POLICY ) ) . '"';
 			}
 			if ( ! empty( $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_X_FRAME_OPTIONS ) ) && 'none' != $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_X_FRAME_OPTIONS ) ) {
-				$rules[] = '	Header set X-Frame-Options "' . $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_X_FRAME_OPTIONS ) . '"';
+				$rules[] = '	Header set X-Frame-Options "' . $this->escape_header( (string) $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_X_FRAME_OPTIONS ) ) . '"';
 			}
 			if ( ! empty( $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_PERMISSIONS_POLICY ) ) ) {
-				$rules[] = '	Header set Permissions-Policy "' . $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_PERMISSIONS_POLICY ) . '"';
+				$rules[] = '	Header set Permissions-Policy "' . $this->escape_header( (string) $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_PERMISSIONS_POLICY ) ) . '"';
 			}
 			if ( ! empty( $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_STRICT_TRANSPORT_SECURITY ) ) ) {
-				$rules[] = '	Header set Strict-Transport-Security "' . $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_STRICT_TRANSPORT_SECURITY ) . '"';
+				$rules[] = '	Header set Strict-Transport-Security "' . $this->escape_header( (string) $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_STRICT_TRANSPORT_SECURITY ) ) . '"';
 			}
 			if ( $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_X_CONTENT_TYPE_OPTIONS ) ) {
 				$rules[] = '	Header set X-Content-Type-Options nosniff';
@@ -246,9 +252,9 @@ class Urlslab_Tool_Htaccess {
 				$rules[] = '		RewriteCond %{REQUEST_URI} !\.(asf|asx|wax|wmv|wmx|avi|bmp|class|divx|doc|docx|eot|gif|gzip|ico|jpg|jpeg|jpe|webp|json|mdb|mid|midi|mov|qt|mp3|m4a|mp4|m4v|mpeg|mpg|mpe|webm|mpp|otf|_otf|odb|odc|odf|odg|odp|ods|odt|ogg|pdf|png|pot|pps|ppt|pptx|ra|ram|svg|svgz|swf|tar|tif|tiff|ttf|ttc|_ttf|wav|wma|wri|woff|woff2|zip)$ [NC]';
 				$rules[] = '		RewriteRule ^ - [E=UL_CSP:1]';
 				if ( 'report' !== $widget_security->get_option( Urlslab_Widget_Security::SETTING_NAME_SET_CSP ) ) {
-					$rules[] = '		Header set Content-Security-Policy "' . $csp . '" env=UL_CSP';
+					$rules[] = '		Header set Content-Security-Policy "' . $this->escape_header( $csp ) . '" env=UL_CSP';
 				} else {
-					$rules[] = '		Header set Content-Security-Policy-Report-Only "' . $csp . '" env=UL_CSP';
+					$rules[] = '		Header set Content-Security-Policy-Report-Only "' . $this->escape_header( $csp ) . '" env=UL_CSP';
 				}
 			}
 			$rules[] = '</IfModule>';
@@ -277,7 +283,7 @@ class Urlslab_Tool_Htaccess {
 			$rules[] = '<IfModule mod_rewrite.c>';
 			$rules[] = '	RewriteEngine On';
 			$rules[] = '	RewriteBase /';
-			$rules[] = '	RewriteRule ^ - [E=UL_CV:' . $widget_cache->get_option( Urlslab_Widget_Cache::SETTING_NAME_CACHE_VALID_FROM ) . ']';
+			$rules[] = '	RewriteRule ^ - [E=UL_CV:' . ( (int) $widget_cache->get_option( Urlslab_Widget_Cache::SETTING_NAME_CACHE_VALID_FROM ) ) . ']';
 			$rules[] = '	RewriteRule ^ - [E=UL_EXPIRE:%{ENV:REDIRECT_UL_EXPIRE}] env=REDIRECT_UL_EXPIRE';
 
 			$cache_rules = $widget_cache->get_cache_rules();
@@ -300,7 +306,15 @@ class Urlslab_Tool_Htaccess {
 					Urlslab_Data_Cache_Rule::YES === $cache_rule->get_is_single() ||
 					Urlslab_Data_Cache_Rule::YES === $cache_rule->get_is_singular() ||
 					Urlslab_Data_Cache_Rule::YES === $cache_rule->get_is_tag() ||
-					Urlslab_Data_Cache_Rule::YES === $cache_rule->get_is_tax()
+					Urlslab_Data_Cache_Rule::YES === $cache_rule->get_is_tax() ||
+					(
+						Urlslab_Data_Cache_Rule::MATCH_TYPE_ALL_PAGES !== $cache_rule->get_match_type() &&
+						! strlen( trim( $cache_rule->get_match_url() ) )
+					) ||
+					(
+						Urlslab_Data_Cache_Rule::MATCH_TYPE_REGEXP === $cache_rule->get_match_type() &&
+						! $this->is_valid_regexp( $cache_rule->get_match_url() )
+					)
 				) {
 					continue;
 				}
@@ -312,17 +326,17 @@ class Urlslab_Tool_Htaccess {
 						break;
 					case Urlslab_Data_Cache_Rule::MATCH_TYPE_EXACT:
 						$rules[] = '	RewriteCond %{ENV:UL_EXPIRE} ^$';
-						$rules[] = '	RewriteCond %{REQUEST_URI} ^' . preg_quote( $cache_rule->get_match_url() ) . '$ [NC]';
+						$rules[] = '	RewriteCond %{REQUEST_URI} ^' . $this->escape_regexp( preg_quote( $cache_rule->get_match_url() ) ) . '$ [NC]';
 						$rules[] = '	RewriteRule ^ - [E=UL_EXPIRE:' . ( (int) $cache_rule->get_cache_ttl() ) . ']';
 						break;
 					case Urlslab_Data_Cache_Rule::MATCH_TYPE_REGEXP:
 						$rules[] = '	RewriteCond %{ENV:UL_EXPIRE} ^$';
-						$rules[] = '	RewriteCond %{REQUEST_URI} ' . $cache_rule->get_match_url() . ' [NC]';
+						$rules[] = '	RewriteCond %{REQUEST_URI} ' . $this->escape_regexp( $cache_rule->get_match_url() ) . ' [NC]';
 						$rules[] = '	RewriteRule ^ - [E=UL_EXPIRE:' . ( (int) $cache_rule->get_cache_ttl() ) . ']';
 						break;
 					case Urlslab_Data_Cache_Rule::MATCH_TYPE_SUBSTRING:
 						$rules[] = '	RewriteCond %{ENV:UL_EXPIRE} ^$';
-						$rules[] = '	RewriteCond %{REQUEST_URI} ' . preg_quote( $cache_rule->get_match_url() ) . ' [NC]';
+						$rules[] = '	RewriteCond %{REQUEST_URI} ' . $this->escape_regexp( preg_quote( $cache_rule->get_match_url() ) ) . ' [NC]';
 						$rules[] = '	RewriteRule ^ - [E=UL_EXPIRE:' . ( (int) $cache_rule->get_cache_ttl() ) . ']';
 						break;
 					default:
@@ -362,7 +376,7 @@ class Urlslab_Tool_Htaccess {
 				foreach ( $params as $param ) {
 					$param = trim( $param );
 					if ( strlen( $param ) > 0 ) {
-						$rules[] = '	RewriteCond %{ENV:UL_QS} ^(.*?&|)' . str_replace( '-', '\\-', $param ) . '(=[^&]*)?(&.*|)$ [NC]';
+						$rules[] = '	RewriteCond %{ENV:UL_QS} ^(.*?&|)' . $this->escape_regexp( preg_quote( $param ) ) . '(=[^&]*)?(&.*|)$ [NC]';
 						$rules[] = '	RewriteRule ^ - [E=UL_QS:%1%3]';
 					}
 				}
@@ -412,6 +426,8 @@ class Urlslab_Tool_Htaccess {
 
 
 			if ( is_numeric( $expire_time ) && $expire_time > 0 ) {
+				$expire_time       = (int) $expire_time;
+				$expire_media_time = (int) $expire_media_time;
 				$rules[] = '<IfModule mod_expires.c>';
 				$rules[] = '	ExpiresActive On';
 				$rules[] = '	ExpiresByType text/css A' . $expire_media_time;
@@ -530,7 +546,77 @@ class Urlslab_Tool_Htaccess {
 		$rules = array_merge( $rules, $this->get_htaccess_redirect_rules() );
 		$rules = array_merge( $rules, $this->get_htaccess_cache_rules() );
 
-		return array_merge( $rules, $this->get_htaccess_security_rules() );
+		$rules = array_merge( $rules, $this->get_htaccess_security_rules() );
+
+		// Every item is exactly one line, value of a setting must not be able to add another directive.
+		return array_map(
+			function ( $rule ) {
+				return str_replace( array( "\r", "\n", "\0" ), ' ', $rule );
+			},
+			$rules
+		);
+	}
+
+	/**
+	 * Regular expression is one argument of Apache directive: whitespace would start next argument (flags) and quotes change parsing.
+	 */
+	private function escape_regexp( string $regexp ): string {
+		return preg_replace_callback(
+			'/\\\\.|[\s"\'\0]/s',
+			function ( $matches ) {
+				$char = substr( $matches[0], -1 );
+				if ( '"' === $char ) {
+					return '\x22';
+				}
+				if ( "'" === $char ) {
+					return '\x27';
+				}
+
+				return preg_match( '/[\s\0]/', $char ) ? '\s' : $matches[0];
+			},
+			trim( $regexp )
+		);
+	}
+
+	/**
+	 * Target of redirect is one argument of Apache directive.
+	 */
+	private function escape_url( string $url ): string {
+		$url = preg_replace_callback(
+			'/[\x00-\x20\x7F"\'<>\\\\]/',
+			function ( $matches ) {
+				return rawurlencode( $matches[0] );
+			},
+			trim( $url )
+		);
+
+		// %2 in %20 would be replaced as backreference to RewriteCond
+		return preg_replace( '/%(?=[0-9a-f]{2})/i', '\\\\%', $url );
+	}
+
+	/**
+	 * Apache would encode already encoded characters again. Keep encoding by Apache if URL contains parts of the request.
+	 */
+	private function is_encoded_static_url( string $url ): bool {
+		$escaped_url = $this->escape_url( $url );
+
+		return str_contains( $escaped_url, '\\%' ) && ! preg_match( '/\$\d|(?<!\\\\)%[\d{]/', $escaped_url );
+	}
+
+	/**
+	 * Value of HTTP header is written in double quotes, character % starts format specifier of mod_headers.
+	 */
+	private function escape_header( string $value ): string {
+		$value = str_replace( '\\"', '"', $value );
+
+		return trim( str_replace( array( '\\', '"', '%' ), array( '\\\\', '\\"', '%%' ), preg_replace( '/[\x00-\x1F\x7F]+/', ' ', $value ) ) );
+	}
+
+	/**
+	 * Invalid regular expression in .htaccess would break the whole website.
+	 */
+	private function is_valid_regexp( string $regexp ): bool {
+		return '' !== trim( $regexp ) && false !== @preg_match( "\x01" . $this->escape_regexp( $regexp ) . "\x01", '' );
 	}
 
 	private function has_marker(): bool {
@@ -551,7 +637,7 @@ class Urlslab_Tool_Htaccess {
 		$rules[] = '	RewriteEngine On';
 		$rules[] = '	RewriteRule ^ - [E=UL_UP_URL:' . wp_parse_url( wp_get_upload_dir()['baseurl'], PHP_URL_PATH ) . ']';
 		$rules[] = '	RewriteRule ^ - [E=UL_UPL:' . wp_get_upload_dir()['basedir'] . ']';
-		$rules[] = '	RewriteRule ^ - [E=UL_HV:' . $widget->get_option( Urlslab_Widget_General::SETTING_NAME_HTACCESS_VERSION ) . ']';
+		$rules[] = '	RewriteRule ^ - [E=UL_HV:' . ( (int) $widget->get_option( Urlslab_Widget_General::SETTING_NAME_HTACCESS_VERSION ) ) . ']';
 
 		$rules[] = '	RewriteCond %{HTTP:X-Forwarded-Proto} =https [NC]';
 		$rules[] = '	RewriteRule ^ - [E=PROTO:https]';

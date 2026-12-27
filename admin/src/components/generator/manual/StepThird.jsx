@@ -13,7 +13,7 @@ import usePromptTemplateQuery from '../../../queries/usePromptTemplateQuery';
 import { savePromptTemplate, newPromptDefaults } from '../generatorUtils';
 import { ManualGeneratorContext } from './ContentGeneratorManual';
 
-import { ReactComponent as IconStars } from '../../../assets/images/icons/icon-stars.svg';
+import IconStars from '../../../assets/images/icons/icon-stars.svg?react';
 import ContentGeneratorEditor from '../ContentGeneratorEditor';
 import DataBox from '../../../elements/DataBox';
 import StepNavigation, { StepNavigationHeader } from '../../StepNavigation';

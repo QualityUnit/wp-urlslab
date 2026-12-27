@@ -40,6 +40,13 @@ class Urlslab_Api_Settings extends Urlslab_Api_Base {
 	}
 
 	/**
+	 * Settings contain API keys, security headers, .htaccess rules or HTML code, changes are allowed just to administrators
+	 */
+	public function update_item_permissions_check( $request ) {
+		return $this->admin_permission_check( $request );
+	}
+
+	/**
 	 * @param WP_REST_Request $request
 	 *
 	 * @return WP_Error|WP_REST_Response

@@ -30,7 +30,7 @@ class Urlslab_Api_Cron extends Urlslab_Api_Base {
 					'callback'            => array( $this, 'exec_all_crons' ),
 					'permission_callback' => array(
 						$this,
-						'get_items_permissions_check',
+						'update_item_permissions_check',
 					),
 					'args'                => array(
 						'unlock' => array(

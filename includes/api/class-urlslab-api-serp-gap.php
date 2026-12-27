@@ -150,6 +150,22 @@ class Urlslab_Api_Serp_Gap extends Urlslab_Api_Table {
 		return array( 'labels' );
 	}
 
+	/**
+	 * Keys of the urls array are used as suffix of the table and column names in SQL queries
+	 */
+	private function is_valid_urls_param( $param ): bool {
+		if ( ! is_array( $param ) || 0 === count( $param ) || 16 <= count( $param ) ) {
+			return false;
+		}
+		foreach ( $param as $id => $url_name ) {
+			if ( ! preg_match( '/^[a-zA-Z0-9_]{1,30}$/D', (string) $id ) || ! is_string( $url_name ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	protected function get_gap_sql( WP_REST_Request $request ): Urlslab_Api_Table_Sql {
 		$urls      = array();
 		$urlids    = array();
@@ -271,10 +287,10 @@ class Urlslab_Api_Serp_Gap extends Urlslab_Api_Table {
 		if ( $request->get_param( 'show_keyword_cluster' ) ) {
 			$query = new Urlslab_Data_Serp_Query( array( 'query' => $request->get_param( 'query' ) ) );
 			$serp_sql->add_from( 'INNER JOIN ' . URLSLAB_SERP_POSITIONS_TABLE . ' pq ON pq.query_id=' . $query->get_query_id() );
-			$serp_sql->add_from( 'INNER JOIN ' . URLSLAB_SERP_POSITIONS_TABLE . ' pq2 ON pq.url_id=pq2.url_id AND pq2.position<=' . $request->get_param( 'max_position' ) . ' AND pq.country=pq2.country AND q.query_id=pq2.query_id AND q.country=pq2.country' );
+			$serp_sql->add_from( 'INNER JOIN ' . URLSLAB_SERP_POSITIONS_TABLE . ' pq2 ON pq.url_id=pq2.url_id AND pq2.position<=' . ( (int) $request->get_param( 'max_position' ) ) . ' AND pq.country=pq2.country AND q.query_id=pq2.query_id AND q.country=pq2.country' );
 			$serp_sql->add_group_by( 'query_id', 'pq2' );
 			$serp_sql->add_having_filter_str( '(' );
-			$serp_sql->add_having_filter_str( 'COUNT(DISTINCT pq2.url_id)>=' . $request->get_param( 'matching_urls' ) );
+			$serp_sql->add_having_filter_str( 'COUNT(DISTINCT pq2.url_id)>=' . ( (int) $request->get_param( 'matching_urls' ) ) );
 			$serp_sql->add_having_filter_str( ')' );
 		}
 
@@ -336,6 +352,10 @@ class Urlslab_Api_Serp_Gap extends Urlslab_Api_Table {
 		foreach ( $urls as $id => $url_obj ) {
 			$words_sql->add_select_column( '-2', false, 'position_' . $id );
 			$words_sql->add_select_column( 'NULL', false, 'url_name_' . $id );
+			if ( null === $url_obj ) {
+				$words_sql->add_select_column( '0', false, 'words_' . $id );
+				continue;
+			}
 			$words_sql->add_select_column( 'ku' . $id . '.words', false, 'words_' . $id );
 			$words_sql->add_from( 'LEFT JOIN ' . URLSLAB_KW_URL_INTERSECTIONS_TABLE . ' ku' . $id . ' ON ku' . $id . '.url_id=' . $url_obj->get_url_id() . ' AND ku' . $id . '.query_id=k.query_id AND ku' . $id . '.hash_id=' . $hash_id );
 		}
@@ -407,7 +427,7 @@ class Urlslab_Api_Serp_Gap extends Urlslab_Api_Table {
 						'required'          => false,
 						'default'           => array(),
 						'validate_callback' => function ( $param ) {
-							return is_array( $param ) && count( $param ) > 0 && count( $param ) < 16;
+							return $this->is_valid_urls_param( $param );
 						},
 					),
 					'query'                => array(
@@ -421,7 +441,7 @@ class Urlslab_Api_Serp_Gap extends Urlslab_Api_Table {
 						'required'          => false,
 						'default'           => 'us',
 						'validate_callback' => function ( $param ) {
-							return is_string( $param ) && 5 > strlen( $param );
+							return is_string( $param ) && preg_match( '/^[a-zA-Z]{0,4}$/D', $param );
 						},
 					),
 					'matching_urls'        => array(
@@ -458,7 +478,7 @@ class Urlslab_Api_Serp_Gap extends Urlslab_Api_Table {
 						'required'          => false,
 						'default'           => array(),
 						'validate_callback' => function ( $param ) {
-							return is_array( $param ) && count( $param ) > 0 && count( $param ) < 16;
+							return $this->is_valid_urls_param( $param );
 						},
 					),
 					'parse_headers' => array(

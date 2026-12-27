@@ -34,7 +34,7 @@ class Urlslab_Api_Billing extends Urlslab_Api_Base {
 
 			return new WP_REST_Response( $credit, 200 );
 		} catch ( Throwable $e ) {
-			new WP_REST_Response( $e->getMessage(), 500 );
+			return new WP_REST_Response( null, 200 ); // no credits info available, e.g. missing API key
 		}
 	}
 

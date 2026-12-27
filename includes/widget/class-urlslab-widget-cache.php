@@ -1,6 +1,65 @@
 <?php
 
 class Urlslab_Widget_Cache extends Urlslab_Widget {
+	// Only these file types can be stored in the public cache directory under their own name, everything else is stored as html.
+	private const STATIC_EXTENSIONS = array(
+		'css',
+		'js',
+		'mjs',
+		'map',
+		'json',
+		'webmanifest',
+		'xml',
+		'xsl',
+		'rss',
+		'atom',
+		'txt',
+		'csv',
+		'vtt',
+		'htm',
+		'html',
+		'jpg',
+		'jpeg',
+		'jpe',
+		'png',
+		'gif',
+		'bmp',
+		'webp',
+		'avif',
+		'avifs',
+		'svg',
+		'ico',
+		'tif',
+		'tiff',
+		'mp3',
+		'm4a',
+		'ogg',
+		'wav',
+		'wma',
+		'mid',
+		'midi',
+		'ra',
+		'ram',
+		'mp4',
+		'm4v',
+		'mpeg',
+		'mpg',
+		'mpe',
+		'webm',
+		'ogv',
+		'mov',
+		'qt',
+		'avi',
+		'wmv',
+		'divx',
+		'woff',
+		'woff2',
+		'ttf',
+		'otf',
+		'eot',
+		'pdf',
+	);
+
 	public const SLUG = 'urlslab-cache';
 	const SETTING_NAME_PAGE_CACHING = 'urlslab-cache-page';
 	const PAGE_CACHE_GROUP = 'cache-page';
@@ -137,7 +196,7 @@ class Urlslab_Widget_Cache extends Urlslab_Widget {
 				$wp_admin_bar->add_menu(
 					array(
 						'parent' => $this::SLUG,
-						'title'  => __( 'CloudFront - Invalidate pattern: ', 'urlslab' ) . '<u>' . $url_path . '*' . '</u>',
+						'title'  => __( 'CloudFront - Invalidate pattern: ', 'urlslab' ) . '<u>' . esc_html( $url_path ) . '*' . '</u>',
 						'id'     => self::SLUG . '-cloudfront-url-wildcard',
 						'href'   => '#',
 						'meta'   => array( 'onclick' => $this->get_on_click_api_call( 'cache-rules/drop-cloudfront', 'POST', json_encode( array( 'pattern' => $url_path . '*' ) ) ) ),
@@ -368,8 +427,8 @@ class Urlslab_Widget_Cache extends Urlslab_Widget {
 				}
 				$headers['Expires'] = gmdate( 'D, d M Y H:i:s', time() + self::$max_age ) . ' GMT';
 				$headers['Pragma']  = 'public';
-				apply_filters( 'urlslab_cache_hit_headers', $headers );
 			}
+			$headers = apply_filters( 'urlslab_cache_hit_headers', $headers );
 			header_remove( 'Content-Type' );
 			$headers['Content-Type'] = Urlslab_Data_File::get_mime_type_from_filename( $filename );
 			foreach ( $headers as $header => $value ) {
@@ -982,8 +1041,7 @@ class Urlslab_Widget_Cache extends Urlslab_Widget {
 							break;
 						}
 					} else {
-						list( $subnet_ip, $subnet_mask ) = explode( '/', $ip_pattern );
-						if ( ( ip2long( $visitor_ip ) & ~( 1 << ( 32 - $subnet_mask ) - 1 ) ) == ip2long( $subnet_ip ) ) {
+						if ( Urlslab_Visitor_Ip::is_in_network( $visitor_ip, $ip_pattern ) ) {
 							$has_ip = true;
 							break;
 						}
@@ -1340,9 +1398,13 @@ class Urlslab_Widget_Cache extends Urlslab_Widget {
 	}
 
 	public function get_page_cache_file_name( $host, $dir_name, $create_dir = false ): string {
-		if ( empty( $dir_name ) ) {
+		if ( empty( $dir_name ) || str_contains( $dir_name, '..' ) || preg_match( '/[\x00-\x1F\x7F\\\\]/', $dir_name ) ) {
 			return '';
 		}
+		if ( ! is_string( $host ) || str_contains( $host, '..' ) || ! preg_match( '/^[a-z0-9_][a-z0-9_.\-]*(:\d+)?$/iD', $host ) ) {
+			return '';
+		}
+		$url_path = $dir_name;
 		$dir_name = wp_get_upload_dir()['basedir'] .
 					'/urlslab/page/' .
 					$this->get_option( Urlslab_Widget_Cache::SETTING_NAME_CACHE_VALID_FROM ) . '/' .
@@ -1369,28 +1431,8 @@ class Urlslab_Widget_Cache extends Urlslab_Widget {
 		if (
 			str_ends_with( $dir_name, '/' ) ||
 			empty( $path_info['extension'] ) ||
-			in_array(
-				$path_info['extension'],
-				array(
-					'php',
-					'php3',
-					'php4',
-					'php5',
-					'php7',
-					'phar',
-					'pht',
-					'phtml',
-					'sh',
-					'exe',
-					'cgi',
-					'pl',
-					'asp',
-					'aspx',
-					'jsp',
-					'jspx',
-					'htaccess',
-				)
-			)
+			! in_array( strtolower( $path_info['extension'] ), self::STATIC_EXTENSIONS, true ) ||
+			preg_match( '/\.(php\d*|phtml|phar|pht|phps|cgi|pl|py|rb|sh|exe|aspx?|jspx?|shtml|htaccess|htpasswd|ini)([.\/]|$)/i', $url_path )
 		) {
 			$dir_name = rtrim( $dir_name, '/' ) . '/p' . $ssl . $params . '.html';
 		} else if ( ! empty( $params ) ) {

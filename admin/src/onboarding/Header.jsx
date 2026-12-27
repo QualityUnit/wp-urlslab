@@ -4,7 +4,7 @@ import { useI18n } from '@wordpress/react-i18n';
 
 import useOnboarding, { stepStatus } from '../hooks/useOnboarding';
 import Credits from '../components/Credits';
-import { ReactComponent as Logo } from '../assets/images/urlslab-logo.svg';
+import Logo from '../assets/images/urlslab-logo.svg?react';
 
 const Header = () => {
 	const { __ } = useI18n();

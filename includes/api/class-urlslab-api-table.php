@@ -285,6 +285,21 @@ abstract class Urlslab_Api_Table extends Urlslab_Api_Base {
 
 	protected function validate_item( Urlslab_Data $row ) {}
 
+	/**
+	 * Same rule as WordPress uses for content of posts: only users with capability unfiltered_html can store scripts.
+	 */
+	protected function sanitize_html_columns( Urlslab_Data $row, array $columns ) {
+		if ( current_user_can( 'unfiltered_html' ) ) {
+			return;
+		}
+		foreach ( $columns as $column ) {
+			$value = $row->get_public( $column );
+			if ( is_string( $value ) && '' !== $value ) {
+				$row->set_public( $column, wp_kses_post( $value ) );
+			}
+		}
+	}
+
 	protected function get_count_route( array $route ): array {
 		$count_route = $route;
 		if ( isset( $count_route[0]['callback'][1] ) ) {
@@ -298,7 +313,7 @@ abstract class Urlslab_Api_Table extends Urlslab_Api_Base {
 		$has_time_col = false;
 		if ( isset( $param ) && is_array( $param ) ) {
 			foreach ( $param as $filter ) {
-				if ( $filter['col'] === $time_column ) {
+				if ( isset( $filter['col'] ) && $filter['col'] === $time_column ) {
 					$has_time_col = true;
 					break;
 				}

@@ -1164,17 +1164,25 @@ class Urlslab_Widget_Media_Offloader extends Urlslab_Widget {
 
 
 			status_header( 200 );
-			@header( 'Content-Type: ' . $file->get_filetype() );
-			@header( 'Content-Disposition: inline; filename="' . $file->get_filename() . '"' );
+			$content_type = Urlslab_Data_File::get_safe_content_type( $file->get_filetype() );
+			@header( 'Content-Type: ' . $content_type );
+			@header( 'X-Content-Type-Options: nosniff' );
+			if ( 'image/svg+xml' === $content_type ) {
+				// SVG can contain scripts, which would be executed if the file is opened directly
+				@header( "Content-Security-Policy: default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" );
+			}
+			@header( 'Content-Disposition: ' . ( 'application/octet-stream' === $content_type ? 'attachment' : 'inline' ) . '; filename="' . sanitize_file_name( $file->get_filename() ) . '"' );
 			@header( 'Content-Transfer-Encoding: binary' );
-			@header( 'Content-length: ' . $file->get_filesize() );
+			@header( 'Content-length: ' . strlen( $content ) );
 			echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			flush();
 
 			try {
 				/** @var Urlslab_Widget_Cache $widget_cache */
 				$widget_cache = Urlslab_User_Widget::get_instance()->get_widget( Urlslab_Widget_Cache::SLUG );
-				if ( $widget_cache ) {
+				// File name in URL is not verified, don't store content under the name of different file type.
+				$requested_type = Urlslab_Data_File::get_mime_type_from_filename( Urlslab_Url::get_current_page_url()->get_filename() );
+				if ( $widget_cache && $requested_type === $content_type && 'image/svg+xml' !== $content_type ) {
 					$widget_cache->page_cache_save( $content );
 				}
 			} catch ( Exception $e ) {

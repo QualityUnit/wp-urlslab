@@ -29,13 +29,15 @@ abstract class Urlslab_Widget {
 	public const LABEL_CRON = 'cron';
 
 	public const MENU_ID = 'urlslab-menu';
+	// Prefix and key of values encrypted by older versions, used just to read and convert them.
 	const URLSLAB_ENC = 'urlslab-enc-';
+	private const LEGACY_SECRET = "ugy&'2S^X" . '4n%SDTx$dVxT#gYP3mnAyg@UOo6';
+	const URLSLAB_ENC_GCM = 'urlslab-enc2-';
 	private static array $skip_classes;
 
 	private const OPTION_VALUE = 'value';
 	private const OPTION_TYPE = 'type';
 	private const OPTION_DEFAULT = 'default';
-	protected static $secret = false;
 
 
 	private $options = false;
@@ -182,7 +184,13 @@ abstract class Urlslab_Widget {
 
 		if ( self::OPTION_TYPE_PASSWORD === $this->options[ $option_id ][ self::OPTION_TYPE ] ) {
 			//decrypt once, then use decrypted in memory
-			$this->options[ $option_id ][ self::OPTION_VALUE ] = $this->decrypt_option_value( $this->options[ $option_id ][ self::OPTION_VALUE ] );
+			$stored_value = $this->options[ $option_id ][ self::OPTION_VALUE ];
+			$this->options[ $option_id ][ self::OPTION_VALUE ] = $this->decrypt_option_value( $stored_value );
+
+			if ( is_admin() && is_string( $stored_value ) && str_starts_with( $stored_value, self::URLSLAB_ENC ) && $stored_value !== $this->options[ $option_id ][ self::OPTION_VALUE ] ) {
+				//replace value encrypted by older version of plugin with the key shared by all installations
+				update_option( $option_id, $this->encrypt_option_value( $this->options[ $option_id ][ self::OPTION_VALUE ] ) );
+			}
 		}
 
 		return $this->options[ $option_id ][ self::OPTION_VALUE ];
@@ -475,32 +483,7 @@ abstract class Urlslab_Widget {
 	}
 
 	public static function get_visitor_ip(): string {
-		if ( getenv( 'HTTP_CF_CONNECTING_IP' ) ) {
-			return getenv( 'HTTP_CF_CONNECTING_IP' );
-		}
-		if ( getenv( 'HTTP_CLIENT_IP' ) ) {
-			return getenv( 'HTTP_CLIENT_IP' );
-		}
-		if ( getenv( 'HTTP_X_FORWARDED_FOR' ) ) {
-			return getenv( 'HTTP_X_FORWARDED_FOR' );
-		}
-		if ( getenv( 'HTTP_X_FORWARDED' ) ) {
-			return getenv( 'HTTP_X_FORWARDED' );
-		}
-		if ( getenv( 'HTTP_FORWARDED_FOR' ) ) {
-			return getenv( 'HTTP_FORWARDED_FOR' );
-		}
-		if ( getenv( 'HTTP_FORWARDED' ) ) {
-			return getenv( 'HTTP_FORWARDED' );
-		}
-		if ( getenv( 'HTTP_X_REAL_IP' ) ) {
-			return getenv( 'HTTP_X_REAL_IP' );
-		}
-		if ( getenv( 'REMOTE_ADDR' ) ) {
-			return getenv( 'REMOTE_ADDR' );
-		}
-
-		return '';
+		return Urlslab_Visitor_Ip::get();
 	}
 
 
@@ -534,62 +517,77 @@ abstract class Urlslab_Widget {
 	}
 
 	private function decrypt_option_value( $encrypted_value ) {
-		if ( empty( $encrypted_value ) || ! is_string( $encrypted_value ) || false === str_starts_with( $encrypted_value, self::URLSLAB_ENC ) || ! function_exists( 'openssl_decrypt' ) ) {
+		if ( empty( $encrypted_value ) || ! is_string( $encrypted_value ) || ! function_exists( 'openssl_decrypt' ) ) {
 			return $encrypted_value;
 		}
 
-		$decoded = base64_decode( substr( $encrypted_value, strlen( self::URLSLAB_ENC ) - 1 ) );
+		if ( str_starts_with( $encrypted_value, self::URLSLAB_ENC_GCM ) ) {
+			$decoded = base64_decode( substr( $encrypted_value, strlen( self::URLSLAB_ENC_GCM ) ), true );
+			if ( false === $decoded || 28 >= strlen( $decoded ) ) {
+				return '';
+			}
 
+			// 12 bytes of IV, 16 bytes of authentication tag, encrypted data
+			$decrypted = openssl_decrypt( substr( $decoded, 28 ), 'aes-256-gcm', self::get_encryption_key(), OPENSSL_RAW_DATA, substr( $decoded, 0, 12 ), substr( $decoded, 12, 16 ) );
+
+			// Value can't be decrypted if security keys of WordPress were changed, it has to be entered again.
+			return false === $decrypted ? '' : $decrypted;
+		}
+
+		return $this->decrypt_legacy_option_value( $encrypted_value );
+	}
+
+	/**
+	 * Decrypts values stored by older versions of plugin. New values are never encrypted this way.
+	 */
+	private function decrypt_legacy_option_value( string $encrypted_value ): string {
+		if ( ! str_starts_with( $encrypted_value, self::URLSLAB_ENC ) ) {
+			return $encrypted_value;
+		}
+
+		$decoded = base64_decode( substr( $encrypted_value, strlen( self::URLSLAB_ENC ) ) );
 		if ( false === strpos( $decoded, '::' ) ) {
 			return $encrypted_value;
 		}
 
 		list( $encrypted_data, $iv ) = explode( '::', $decoded, 2 );
-		$iv = base64_decode( $iv );
 
-		$decrypted = openssl_decrypt( $encrypted_data, 'aes-256-cbc', $this->get_secret(), 0, $iv );
-		if ( false === $decrypted ) {
-			return $encrypted_value;
-		}
+		$secret    = self::get_custom_secret();
+		$decrypted = openssl_decrypt( $encrypted_data, 'aes-256-cbc', '' !== $secret ? $secret : self::LEGACY_SECRET, 0, base64_decode( $iv ) );
 
-		return $decrypted;
+		return false === $decrypted ? $encrypted_value : $decrypted;
 	}
 
 	private function encrypt_option_value( $value ) {
-		if ( empty( $value ) || ! is_string( $value ) || ! function_exists( 'openssl_encrypt' ) || str_starts_with( $value, self::URLSLAB_ENC ) ) {
+		if ( empty( $value ) || ! is_string( $value ) || ! function_exists( 'openssl_encrypt' ) || str_starts_with( $value, self::URLSLAB_ENC_GCM ) ) {
 			return $value;
 		}
 
-		$iv = openssl_random_pseudo_bytes( openssl_cipher_iv_length( 'aes-256-cbc' ) );
-
-		$encrypted = openssl_encrypt( $value, 'aes-256-cbc', $this->get_secret(), 0, $iv );
+		$iv        = random_bytes( 12 );
+		$tag       = '';
+		$encrypted = openssl_encrypt( $value, 'aes-256-gcm', self::get_encryption_key(), OPENSSL_RAW_DATA, $iv, $tag );
 		if ( false === $encrypted ) {
 			return $value;
 		}
 
-		return self::URLSLAB_ENC . base64_encode( $encrypted . '::' . base64_encode( $iv ) );
+		return self::URLSLAB_ENC_GCM . base64_encode( $iv . $tag . $encrypted );
 	}
 
-	private function get_secret() {
-		if ( self::$secret ) {
-			return self::$secret;
+	/**
+	 * Key is unique for each installation: custom secret or security keys from wp-config.php.
+	 */
+	private static function get_encryption_key(): string {
+		$secret = self::get_custom_secret();
+
+		return hash( 'sha256', 'urlslab-options|' . ( '' !== $secret ? $secret : wp_salt( 'secure_auth' ) ), true );
+	}
+
+	private static function get_custom_secret(): string {
+		if ( defined( 'URLSLAB_SECRET' ) && URLSLAB_SECRET ) {
+			return (string) URLSLAB_SECRET;
 		}
 
-		if ( defined( 'URLSLAB_SECRET' ) ) {
-			self::$secret = URLSLAB_SECRET;
-
-			return self::$secret;
-		}
-		$secret = getenv( 'URLSLAB_SECRET' );
-		if ( $secret ) {
-			self::$secret = $secret;
-
-			return self::$secret;
-		}
-
-		self::$secret = "ugy&'2S^X" . '4n%SDTx$dVxT#gYP3mnAyg@UOo6';
-
-		return self::$secret;
+		return (string) getenv( 'URLSLAB_SECRET' );
 	}
 
 	public function rewrite_rules() {}

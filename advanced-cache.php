@@ -14,36 +14,11 @@ if (
 	)
 ) {
 	if ( isset( $_SERVER['UL_UPL'] ) ) {
-		function urlslab_get_visitor_ip(): string {
-			if ( getenv( 'HTTP_CF_CONNECTING_IP' ) ) {
-				return getenv( 'HTTP_CF_CONNECTING_IP' );
-			}
-			if ( getenv( 'HTTP_CLIENT_IP' ) ) {
-				return getenv( 'HTTP_CLIENT_IP' );
-			}
-			if ( getenv( 'HTTP_X_FORWARDED_FOR' ) ) {
-				return getenv( 'HTTP_X_FORWARDED_FOR' );
-			}
-			if ( getenv( 'HTTP_X_FORWARDED' ) ) {
-				return getenv( 'HTTP_X_FORWARDED' );
-			}
-			if ( getenv( 'HTTP_FORWARDED_FOR' ) ) {
-				return getenv( 'HTTP_FORWARDED_FOR' );
-			}
-			if ( getenv( 'HTTP_FORWARDED' ) ) {
-				return getenv( 'HTTP_FORWARDED' );
-			}
-			if ( getenv( 'HTTP_X_REAL_IP' ) ) {
-				return getenv( 'HTTP_X_REAL_IP' );
-			}
-			if ( getenv( 'REMOTE_ADDR' ) ) {
-				return getenv( 'REMOTE_ADDR' );
-			}
-
-			return '';
+		if ( ! class_exists( 'Urlslab_Visitor_Ip', false ) && is_file( __DIR__ . '/includes/class-urlslab-visitor-ip.php' ) ) {
+			require_once __DIR__ . '/includes/class-urlslab-visitor-ip.php';
 		}
 
-		$ip = urlslab_get_visitor_ip();
+		$ip = class_exists( 'Urlslab_Visitor_Ip', false ) ? Urlslab_Visitor_Ip::get() : '';
 		if ( ! empty( $ip ) ) {
 			$file_name = $_SERVER['UL_UPL'] . '/urlslab/' . md5( $ip ) . '_lock.html';
 			if ( is_file( $file_name ) ) {

@@ -187,7 +187,7 @@ class Urlslab_Widget_Related_Resources extends Urlslab_Widget {
 			$css_class .= ' urlslab-rel-res-items-with-summary';
 		}
 
-		return '<div class="' . $css_class . ' flowhunt-skip">';
+		return '<div class="' . esc_attr( $css_class ) . ' flowhunt-skip">';
 	}
 
 	private function render_shortcode_footer(): string {
@@ -259,7 +259,7 @@ class Urlslab_Widget_Related_Resources extends Urlslab_Widget {
 					   ' title="' . esc_attr( $url->get_summary_text( $strategy ) ) . '"' .
 					   ( $url->get_url()->is_wp_domain() ? '' : ' target="_blank"' ) .
 					   '>' .
-					   '<img alt="' . esc_attr( $url->get_summary_text( $strategy ) ) . '" src="' . $img_url . '">' .
+					   '<img alt="' . esc_attr( $url->get_summary_text( $strategy ) ) . '" src="' . esc_url( $img_url ) . '">' .
 					   '</a>' .
 					   '</div>';
 			} else {
@@ -269,7 +269,7 @@ class Urlslab_Widget_Related_Resources extends Urlslab_Widget {
 						   ' title="' . esc_attr( $url->get_summary_text( $strategy ) ) . '"' .
 						   ( $url->get_url()->is_wp_domain() ? '' : ' target="_blank"' ) .
 						   '>' .
-						   '<img src="' . $urlslab_atts['default-image'] . '" alt="' . esc_attr( $url->get_summary_text( $url->get_url_title() ) ) . '">' .
+						   '<img src="' . esc_url( $urlslab_atts['default-image'] ) . '" alt="' . esc_attr( $url->get_summary_text( $url->get_url_title() ) ) . '">' .
 						   '</a>' .
 						   '</div>';
 				}

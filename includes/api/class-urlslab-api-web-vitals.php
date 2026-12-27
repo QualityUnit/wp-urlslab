@@ -3,6 +3,12 @@
 class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 	const SLUG = 'web-vitals';
 
+	// limits of the public logging endpoint
+	const MAX_BODY_LENGTH = 262144;
+	const MAX_METRICS_PER_REQUEST = 20;
+	const MAX_METRIC_JSON_LENGTH = 60000;
+	const METRIC_NAMES = array( 'LCP', 'FID', 'FCP', 'CLS', 'TTFB', 'INP' );
+
 	public function register_public_routes() {
 		$base = '/' . self::SLUG;
 		register_rest_route(
@@ -14,7 +20,7 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 					'callback'            => array( $this, 'log_web_vitals' ),
 					'permission_callback' => array(
 						$this,
-						'create_item_permissions_check',
+						'log_web_vitals_permissions_check',
 					),
 					'args'                => array(),
 				),
@@ -72,36 +78,6 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 
 		register_rest_route(
 			self::NAMESPACE,
-			$base . '/wvmetrics',
-			array(
-				array(
-					'methods'             => WP_REST_Server::CREATABLE,
-					'callback'            => array( $this, 'log_web_vitals' ),
-					'permission_callback' => array(
-						$this,
-						'create_item_permissions_check',
-					),
-					'args'                => array(),
-				),
-			)
-		);
-		register_rest_route(
-			self::NAMESPACE,
-			$base . '/wvimg/(?P<id>[a-z0-9\-]+)',
-			array(
-				array(
-					'methods'             => WP_REST_Server::CREATABLE,
-					'callback'            => array( $this, 'log_image' ),
-					'permission_callback' => array(
-						$this,
-						'create_item_permissions_check',
-					),
-					'args'                => array(),
-				),
-			)
-		);
-		register_rest_route(
-			self::NAMESPACE,
 			$base . '/charts/metric-type',
 			array(
 				array(
@@ -109,7 +85,7 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 					'callback'            => array( $this, 'get_chart_by_metric_type' ),
 					'permission_callback' => array(
 						$this,
-						'create_item_permissions_check',
+						'get_items_permissions_check',
 					),
 					'args'                => $this->get_table_chart_arguments( 'created' ),
 				),
@@ -124,7 +100,7 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 					'callback'            => array( $this, 'get_chart_by_country' ),
 					'permission_callback' => array(
 						$this,
-						'create_item_permissions_check',
+						'get_items_permissions_check',
 					),
 					'args'                => $this->get_table_chart_arguments( 'created' ),
 				),
@@ -234,7 +210,13 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 
 
 	public function log_web_vitals( $request ) {
+		if ( self::MAX_BODY_LENGTH < strlen( $request->get_body() ) ) {
+			return new WP_Error( 'too_large', __( 'Request is too large', 'urlslab' ), array( 'status' => 413 ) );
+		}
 		$body = json_decode( $request->get_body(), true );
+		if ( ! is_array( $body ) || ! isset( $body['url'], $body['entries'] ) || ! is_string( $body['url'] ) || 2048 < strlen( $body['url'] ) || ! is_array( $body['entries'] ) ) {
+			return new WP_Error( 'invalid_json', __( 'Invalid request', 'urlslab' ), array( 'status' => 400 ) );
+		}
 		try {
 			if (
 				Urlslab_User_Widget::get_instance()->get_widget( Urlslab_Widget_Web_Vitals::SLUG )->get_option( Urlslab_Widget_Web_Vitals::SETTING_NAME_WEB_VITALS ) &&
@@ -243,20 +225,33 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 				$url               = new Urlslab_Url( $body['url'], true );
 				$store_attribution = Urlslab_User_Widget::get_instance()->get_widget( Urlslab_Widget_Web_Vitals::SLUG )->get_option( Urlslab_Widget_Web_Vitals::SETTING_NAME_WEB_VITALS_ATTRIBUTION );
 				$entries           = array();
-				foreach ( $body['entries'] as $metric ) {
+				if ( ! $url->is_wp_domain() ) {
+					return new WP_Error( 'invalid_url', __( 'Invalid request', 'urlslab' ), array( 'status' => 400 ) );
+				}
+				foreach ( array_slice( $body['entries'], 0, self::MAX_METRICS_PER_REQUEST ) as $metric ) {
+					if (
+						! is_array( $metric ) ||
+						! isset( $metric['name'], $metric['value'] ) ||
+						! in_array( $metric['name'], self::METRIC_NAMES, true ) ||
+						! is_numeric( $metric['value'] )
+					) {
+						continue;
+					}
+					$attribution = isset( $metric['attribution'] ) && is_array( $metric['attribution'] ) ? $metric['attribution'] : array();
+					$rating      = $this->get_metric_string( $metric['rating'] ?? '', 20 );
 					$log_obj = new Urlslab_Data_Web_Vital(
 						array(
-							'event_id'    => $metric['id'],
+							'event_id'    => $this->get_metric_string( $metric['id'] ?? '', 50 ),
 							'metric_type' => $metric['name'],
-							'nav_type'    => $metric['navigationType'],
-							'rating'      => $metric['rating'],
+							'nav_type'    => $this->get_metric_string( $metric['navigationType'] ?? '', 30 ),
+							'rating'      => $rating,
 							'url_id'      => $url->get_url_id(),
 							'url_name'    => $body['url'],
-							'value'       => $metric['value'],
-							'post_type'   => $body['pt'] ?? '',
-							'attribution' => ( 'good' !== $metric['rating'] && $store_attribution ) ? json_encode( $metric['attribution'] ) : '',
-							'element'     => $metric['attribution']['element'] ?? $metric['attribution']['largestShiftTarget'] ?? $metric['attribution']['eventTarget'] ?? '',
-							'entries'     => ( 'good' !== $metric['rating'] && $store_attribution ) ? json_encode( $metric['entries'] ) : '',
+							'value'       => (float) $metric['value'],
+							'post_type'   => $this->get_metric_string( $body['pt'] ?? '', 20 ),
+							'attribution' => ( 'good' !== $rating && $store_attribution ) ? $this->get_metric_json( $attribution ) : '',
+							'element'     => $this->get_metric_string( $attribution['element'] ?? $attribution['largestShiftTarget'] ?? $attribution['eventTarget'] ?? '', 250 ),
+							'entries'     => ( 'good' !== $rating && $store_attribution ) ? $this->get_metric_json( $metric['entries'] ?? array() ) : '',
 						),
 						false
 					);
@@ -280,14 +275,29 @@ class Urlslab_Api_Web_Vitals extends Urlslab_Api_Table {
 			if ( ! empty( $entries ) ) {
 				$entries[0]->insert_all( $entries, false );
 			}
-		} catch ( Exception $e ) {
+		} catch ( Throwable $e ) {
 		}
 
 		return new WP_REST_Response( (object) array( 'message' => '' ), 200, $this->get_headers_no_cache() );
 	}
 
-	public function create_item_permissions_check( $request ) {
-		return true;
+	/**
+	 * Metrics are reported by browsers of anonymous visitors, endpoint has to be public if the logging is active
+	 */
+	public function log_web_vitals_permissions_check( $request ) {
+		$widget = Urlslab_User_Widget::get_instance()->get_widget( Urlslab_Widget_Web_Vitals::SLUG );
+
+		return $widget && Urlslab_User_Widget::get_instance()->is_widget_activated( Urlslab_Widget_Web_Vitals::SLUG ) && $widget->get_option( Urlslab_Widget_Web_Vitals::SETTING_NAME_WEB_VITALS );
+	}
+
+	private function get_metric_string( $value, int $max_length ): string {
+		return is_scalar( $value ) ? mb_substr( sanitize_text_field( (string) $value ), 0, $max_length ) : '';
+	}
+
+	private function get_metric_json( $value ): string {
+		$json = wp_json_encode( $value );
+
+		return is_string( $json ) && self::MAX_METRIC_JSON_LENGTH >= strlen( $json ) ? $json : '';
 	}
 
 	public function get_row_object( $params = array(), $loaded_from_db = true ): Urlslab_Data {

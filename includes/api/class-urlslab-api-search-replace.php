@@ -426,6 +426,21 @@ class Urlslab_Api_Search_Replace extends Urlslab_Api_Table {
 		);
 	}
 
+	/**
+	 * Rules can add any HTML or JavaScript to all pages, same permissions as for Code Injection are required
+	 */
+	public function update_item_permissions_check( $request ) {
+		return $this->admin_permission_check( $request );
+	}
+
+	public function create_item_permissions_check( $request ) {
+		return $this->update_item_permissions_check( $request );
+	}
+
+	public function delete_item_permissions_check( $request ) {
+		return $this->update_item_permissions_check( $request );
+	}
+
 	public function get_row_object( $params = array(), $loaded_from_db = true ): Urlslab_Data {
 		return new Urlslab_Data_Search_Replace( $params, $loaded_from_db );
 	}

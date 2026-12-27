@@ -527,19 +527,33 @@ class Urlslab_Api_Generators extends Urlslab_Api_Table {
 		$post_type    = $request->get_param( 'post_type' );
 		$post_title   = $request->get_param( 'post_title' );
 
+		$post_type_object = is_string( $post_type ) ? get_post_type_object( $post_type ) : null;
+		if ( ! $post_type_object || ! $post_type_object->show_ui ) {
+			return new WP_Error( 'error', __( 'Invalid post type', 'urlslab' ), array( 'status' => 400 ) );
+		}
+		if ( ! current_user_can( $post_type_object->cap->create_posts ) ) {
+			return new WP_Error( 'rest_forbidden', __( 'You are not allowed to create posts of this type', 'urlslab' ), array( 'status' => 403 ) );
+		}
+
+		// wp_insert_post expects slashed data
 		$post_id = wp_insert_post(
 			array(
-				'post_title'   => $post_title,
-				'post_content' => $post_content,
+				'post_title'   => wp_slash( $post_title ),
+				'post_content' => wp_slash( $post_content ),
 				'post_status'  => 'draft',
 				'post_type'    => $post_type,
-			)
+			),
+			true
 		);
+
+		if ( is_wp_error( $post_id ) ) {
+			return new WP_Error( 'error', $post_id->get_error_message(), array( 'status' => 400 ) );
+		}
 
 		return new WP_REST_Response(
 			(object) array(
 				'post_id'        => $post_id,
-				'edit_post_link' => html_entity_decode( get_edit_post_link( $post_id ) ),
+				'edit_post_link' => html_entity_decode( (string) get_edit_post_link( $post_id ) ),
 			),
 			200
 		);
@@ -551,6 +565,11 @@ class Urlslab_Api_Generators extends Urlslab_Api_Table {
 
 	public function get_row_object( $params = array(), $loaded_from_db = true ): Urlslab_Data {
 		return new Urlslab_Data_Generator_Result( $params, $loaded_from_db );
+	}
+
+	protected function validate_item( Urlslab_Data $row ) {
+		parent::validate_item( $row );
+		$this->sanitize_html_columns( $row, array( 'result' ) );
 	}
 
 	public function get_editable_columns(): array {

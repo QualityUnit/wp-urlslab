@@ -143,7 +143,7 @@ class Urlslab_Widget_Content_Generator extends Urlslab_Widget {
 				$value = $atts['default_value'] ?? $obj->get_default_value();
 			}
 		} else {
-			$value     = $atts['default_value'] ?? $this->get_template_value( $obj->get_default_value(), $atts );
+			$value     = $atts['default_value'] ?? $this->get_template_value( $obj->get_default_value(), $this->escape_attributes( $atts ) );
 			$task_data = array_merge(
 				$extracted_data,
 				array(
@@ -156,40 +156,27 @@ class Urlslab_Widget_Content_Generator extends Urlslab_Widget {
 
 
 		if ( ! empty( $value ) ) {
+			$json_value = json_decode( $value, true );
+			$value      = wp_kses_post( $value );
 
 			if ( empty( $atts['template'] ) && empty( trim( $obj->get_template() ) ) ) {
 				return $value;
 			} else {
-
-				$json_value = json_decode( $value, true );
 				$arr_values = array(
 					'value'      => $value,
-					'json_value' => $json_value,
+					'json_value' => map_deep( $json_value, array( $this, 'sanitize_generated_value' ) ),
 				);
 				if ( ! empty( trim( $obj->get_template() ) ) ) {
-					return $this->get_template_value( $obj->get_template(), array_merge( $atts, $arr_values ) );
+					return $this->get_template_value( $obj->get_template(), array_merge( $this->escape_attributes( $atts ), $arr_values ) );
 				} else {
-					$template = locate_template(
-						$atts['template'],
-						false,
-						false,
-						$atts
-					);
+					$template = $this->locate_shortcode_template( $atts['template'] );
 					if ( empty( $template ) ) {
-						if (
-							file_exists(
-								URLSLAB_PLUGIN_DIR . 'public/' . $atts['template']
-							)
-						) {
-							$template = URLSLAB_PLUGIN_DIR . 'public/' . $atts['template'];
-						} else {
-							return $value;
-						}
+						return $value;
 					}
 
 					ob_start();
 
-					load_template( $template, true, array_merge( $atts, $arr_values ) );
+					load_template( $template, true, array_merge( map_deep( $atts, array( $this, 'sanitize_generated_value' ) ), $arr_values ) );
 
 					return '' . ob_get_clean();
 				}
@@ -197,6 +184,46 @@ class Urlslab_Widget_Content_Generator extends Urlslab_Widget {
 		} else {
 			return '';
 		}
+	}
+
+	/**
+	 * Name of template comes from the shortcode, which can be written by any author of content.
+	 *
+	 * @return string absolute path of template or empty string
+	 */
+	private function locate_shortcode_template( $template_name ): string {
+		if ( ! is_string( $template_name ) || 0 !== validate_file( $template_name ) || ! preg_match( '/^[a-zA-Z0-9_\-][a-zA-Z0-9_\-\/.]*\.php$/D', $template_name ) ) {
+			return '';
+		}
+
+		$template = locate_template( $template_name );
+		if ( ! empty( $template ) ) {
+			return $template;
+		}
+
+		$public_dir = realpath( URLSLAB_PLUGIN_DIR . 'public' );
+		$template   = realpath( URLSLAB_PLUGIN_DIR . 'public/' . $template_name );
+		if ( false !== $public_dir && false !== $template && is_file( $template ) && str_starts_with( $template, $public_dir . DIRECTORY_SEPARATOR ) ) {
+			return $template;
+		}
+
+		return '';
+	}
+
+	/**
+	 * Attributes of shortcode and variables loaded from post are plain texts.
+	 */
+	private function escape_attributes( array $atts ): array {
+		return map_deep(
+			$atts,
+			function ( $value ) {
+				return is_string( $value ) ? esc_html( $value ) : $value;
+			}
+		);
+	}
+
+	public function sanitize_generated_value( $value ) {
+		return is_string( $value ) ? wp_kses_post( $value ) : $value;
 	}
 
 	private function get_shortcode_row( int $shortcode_id ): Urlslab_Data_Generator_Shortcode {

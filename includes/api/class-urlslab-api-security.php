@@ -3,6 +3,11 @@
 class Urlslab_Api_Security extends Urlslab_Api_Table {
 	const SLUG = 'security';
 
+	// limits of the public reporting endpoint
+	const MAX_BODY_LENGTH = 65536;
+	const MAX_REPORTS_PER_REQUEST = 50;
+	const MAX_URL_LENGTH = 2048;
+
 	public function register_public_routes() {
 		$base = '/' . self::SLUG;
 
@@ -163,6 +168,10 @@ class Urlslab_Api_Security extends Urlslab_Api_Table {
 	}
 
 	public function report_csp( $request ) {
+		if ( self::MAX_BODY_LENGTH < strlen( $request->get_body() ) ) {
+			return new WP_Error( 'too_large', 'Request is too large', array( 'status' => 413 ) );
+		}
+
 		$json = json_decode( $request->get_body(), true );
 		if ( ! is_array( $json ) ) {
 			return new WP_Error( 'invalid_json', 'Invalid JSON', array( 'status' => 400 ) );
@@ -174,18 +183,26 @@ class Urlslab_Api_Security extends Urlslab_Api_Table {
 			$csp_reports = $json;
 		}
 
-		$insert_reports = array();
-		foreach ( $csp_reports as $csp_report ) {
+		$known_directives = $this->get_row_object()->get_enum_column_items( 'violated_directive' );
+		$insert_reports   = array();
+		foreach ( array_slice( $csp_reports, 0, self::MAX_REPORTS_PER_REQUEST ) as $csp_report ) {
+			if (
+				! is_array( $csp_report ) ||
+				! isset( $csp_report['blocked-uri'], $csp_report['violated-directive'] ) ||
+				! is_string( $csp_report['blocked-uri'] ) ||
+				! is_string( $csp_report['violated-directive'] ) ||
+				self::MAX_URL_LENGTH < strlen( $csp_report['blocked-uri'] )
+			) {
+				continue;
+			}
+
+			// endpoint is public, accept just existing directives
+			$violated_directive = strtolower( explode( ' ', trim( $csp_report['violated-directive'] ) )[0] );
+			if ( ! isset( $known_directives[ $violated_directive ] ) ) {
+				continue;
+			}
+
 			try {
-				if ( ! isset( $csp_report['blocked-uri'] ) || ! isset( $csp_report['violated-directive'] ) ) {
-					continue;
-				}
-
-				$violated_directive = $csp_report['violated-directive'];
-				if ( strpos( $violated_directive, ' ' ) !== false ) {
-					$violated_directive = explode( ' ', $violated_directive )[0];
-				}
-
 				$url = new Urlslab_Url( $csp_report['blocked-uri'], true );
 				if ( Urlslab_User_Widget::get_instance()->get_widget( Urlslab_Widget_Security::SLUG )->get_option( Urlslab_Widget_Security::SETTING_NAME_CSP_REPORT_URL_DETAIL ) ) {
 					$url_id    = $url->get_url_id();

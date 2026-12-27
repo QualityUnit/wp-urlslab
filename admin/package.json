@@ -24,7 +24,7 @@
     "@img-comparison-slider/react": "^8",
     "@mui/joy": "^5.0.0-beta.2",
     "@tanstack/react-table": "^8.7.9",
-    "@tinymce/tinymce-react": "^4.3.0",
+    "@tinymce/tinymce-react": "^6.3.1",
     "@wordpress/api-fetch": "^6.22.0",
     "@wordpress/date": "^4.32.0",
     "@wordpress/element": "^5.2.0",
@@ -44,20 +44,18 @@
     "react-error-boundary": "^4.0.11",
     "react-intersection-observer": "^9.4.1",
     "react-papaparse": "^4.1.0",
-    "react-router-dom": "^6.14.2",
-    "react-simple-maps": "^3.0.0",
+    "react-router-dom": "^7.18.3",
+    "react-simple-maps": "^5.1.0",
     "recharts": "^2",
     "remove": "^0.1.5",
-    "sharp": "^0.32.6",
+    "sharp": "^0.35.5",
     "stylelint": "^15.10",
-    "svgo": "^3",
-    "tinymce": "^7",
+    "svgo": "^4",
+    "tinymce": "^8.12.0",
     "ua-parser-js": "^1.0.35",
-    "vite-plugin-eslint": "^1.8.1",
-    "vite-plugin-image-optimizer": "^1",
-    "vite-plugin-svg-spritemap": "^0.0.12",
-    "vite-plugin-svgr": "^2.4.0",
-    "vite-react-jsx": "^1.1.2",
+    "vite-plugin-image-optimizer": "^2.0.3",
+    "vite-plugin-svg-spritemap": "^2.0.1",
+    "vite-plugin-svgr": "^4",
     "yarn": "^1.22.19",
     "zustand": "^4"
   },
@@ -75,7 +73,7 @@
     "@tanstack/react-query": "^4",
     "@types/react": "18",
     "@types/react-dom": "18",
-    "@vitejs/plugin-react": "^3",
+    "@vitejs/plugin-react": "^4",
     "@wordpress/eslint-plugin": "^17",
     "classnames": "^2.3.2",
     "eslint": "^9",
@@ -86,8 +84,8 @@
     "eslint-plugin-react-hooks": "^4",
     "iso-3166-1-alpha-2": "^1.0.1",
     "sass": "^1",
-    "unplugin-fonts": "^1.1.1",
-    "vite": "^5"
+    "unplugin-fonts": "^2",
+    "vite": "^6.4.6"
   },
   "peerDependencies": {
     "react": "^17.0.0 || ^18.0.0",
@@ -99,5 +97,8 @@
     "watch": "vite build --watch",
     "build": "vite build",
     "preview": "vite preview"
+  },
+  "resolutions": {
+    "**/@typescript-eslint/typescript-estree/minimatch": "^9.0.9"
   }
 }

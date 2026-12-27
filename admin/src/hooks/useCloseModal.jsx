@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { ReactComponent as CloseIcon } from '../assets/images/icons/icon-close.svg';
+import CloseIcon from '../assets/images/icons/icon-close.svg?react';
 import useTablePanels from './useTablePanels';
 
 export default function useCloseModal() {

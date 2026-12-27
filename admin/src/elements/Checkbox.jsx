@@ -40,7 +40,7 @@ export default function Checkbox( { defaultValue, value, hasComponent, smallText
 			/>
 			<div className="urlslab-checkbox-box"></div>
 			{ ! hasComponent
-				? <span className={ `urlslab-checkbox-text ${ smallText ? 'fs-xm' : '' }` } dangerouslySetInnerHTML={ { __html: children } } />
+				? <span className={ `urlslab-checkbox-text ${ smallText ? 'fs-xm' : '' }` }>{ children }</span>
 				: children
 			}
 		</label>
