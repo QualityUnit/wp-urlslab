@@ -2,7 +2,7 @@ import { useMemo, useEffect } from 'react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useInView } from 'react-intersection-observer';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { postFetch } from '../api/fetching';
 import { filtersArray, sortingArray } from './useFilteringSorting';
 import useTableStore from './useTableStore';
@@ -54,6 +54,7 @@ export default function useInfiniteFetch( options, maxRows = 50 ) {
 				console.error( error );
 			}
 		},
+		initialPageParam: '',
 		getNextPageParam: ( allRows ) => {
 			// keep function in try catch because of not logged possible errors in method
 			try {
@@ -75,10 +76,10 @@ export default function useInfiniteFetch( options, maxRows = 50 ) {
 				console.error( error );
 			}
 		},
-		keepPreviousData: true,
+		placeholderData: keepPreviousData,
 		refetchOnMount: true,
 		refetchOnWindowFocus: false,
-		cacheTime: Infinity,
+		gcTime: Infinity,
 		staleTime: Infinity,
 	} );
 
@@ -89,7 +90,7 @@ export default function useInfiniteFetch( options, maxRows = 50 ) {
 		isFetching,
 		isFetchingNextPage,
 		hasNextPage,
-		isLoading,
+		isPending: isLoading,
 		fetchNextPage,
 	} = query;
 

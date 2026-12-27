@@ -29,9 +29,9 @@ export { default as ProgressBar } from '../elements/ProgressBar';
 export { default as RowActionButtons } from '../elements/RowActionButtons';
 export { default as SvgIcon } from '../elements/SvgIcon';
 
-export { ReactComponent as CloseIcon } from '../assets/images/icons/icon-close.svg';
-export { ReactComponent as CopyIcon } from '../assets/images/icons/icon-copy.svg';
-export { ReactComponent as IconStars } from '../assets/images/icons/icon-stars.svg';
+export { default as CloseIcon } from '../assets/images/icons/icon-close.svg?react';
+export { default as CopyIcon } from '../assets/images/icons/icon-copy.svg?react';
+export { default as IconStars } from '../assets/images/icons/icon-stars.svg?react';
 
 export { default as Loader } from '../components/Loader';
 

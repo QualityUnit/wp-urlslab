@@ -14,21 +14,14 @@ export default defineConfig( {
 	plugins: [
 		svgSpritemap( {
 			pattern: 'src/assets/images/icons/*.svg',
-			svgo: {
-				mergePaths: false,
-				convertPathData: false,
-				convertShapeToPath: false,
-				collapseGroups: false,
-				convertStyleToAttrs: false,
-				convertTransform: false,
-				removeAttrs: { attrs: '(fill|stroke)' },
-			},
+			svgo: { plugins: [] }, // keep shapes as they are, change just colors
+			currentColor: true,
 		} ),
-		ViteImageOptimizer(),
+		ViteImageOptimizer( {
+			exclude: /spritemap\.svg$/, // optimizer would remove all symbols, they are referenced just from js
+		} ),
 		svgr(),
-		react( {
-			jsxRuntime: 'classic',
-		} ),
+		react(), // automatic jsx runtime, classic one would use global React from WordPress instead of the bundled version
 		Unfonts( {
 			google: {
 				families: [

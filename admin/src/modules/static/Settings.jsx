@@ -30,7 +30,7 @@ export default function Settings( { className, settingId } ) {
 		refetchOnMount: true,
 	} );
 
-	if ( status === 'loading' ) {
+	if ( status === 'pending' ) {
 		return <Loader />;
 	}
 

@@ -30,9 +30,9 @@ const useSuccessEditCallback = ( optionId, deps = {} ) => {
 		case 'flowhunt-api-key':
 			return queryClient
 				? () => {
-					queryClient.invalidateQueries( [ 'credits' ] );
+					queryClient.invalidateQueries( { queryKey: [ 'credits' ] } );
 					//invalidate general query to refresh available api key status and recognize paid user
-					queryClient.invalidateQueries( [ 'general' ] );
+					queryClient.invalidateQueries( { queryKey: [ 'general' ] } );
 					hideWpHeaderNoApiNotification();
 				}
 				: null;
@@ -95,7 +95,7 @@ export default function SettingsOption( { settingId, option } ) {
 				if ( successEditCallback && typeof successEditCallback === 'function' ) {
 					successEditCallback();
 				}
-				queryClient.invalidateQueries( [ 'settings', settingId ] );
+				queryClient.invalidateQueries( { queryKey: [ 'settings', settingId ] } );
 				setStatus( 'success' );
 				setNotification( id, {
 					message: `${ __( 'Setting', 'urlslab' ) } ${ title } ${ __( 'changed!', 'urlslab' ) }`, status: 'success' } );
@@ -126,7 +126,7 @@ export default function SettingsOption( { settingId, option } ) {
 				}
 				setStatus( 'success' );
 				setNotification( id, { message: `${ __( 'Setting date for', 'urlslab' ) } ${ title } ${ __( 'changed!', 'urlslab' ) }`, status: 'success' } );
-				queryClient.invalidateQueries( [ 'settings', settingId ] );
+				queryClient.invalidateQueries( { queryKey: [ 'settings', settingId ] } );
 				return false;
 			}
 			setStatus( 'error' );

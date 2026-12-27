@@ -18,7 +18,6 @@ class Urlslab_Widget_Web_Vitals extends Urlslab_Widget {
 
 	public function init_widget() {
 		Urlslab_Loader::get_instance()->add_filter( 'urlslab_head_content_raw', $this, 'raw_head_content', 1 );
-		Urlslab_Loader::get_instance()->add_action( 'rest_api_init', $this, 'register_routes' );
 	}
 
 	public function get_widget_slug(): string {

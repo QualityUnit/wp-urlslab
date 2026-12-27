@@ -1,9 +1,9 @@
 import React, { useContext } from 'react';
 import { __ } from '@wordpress/i18n';
 
-import { ReactComponent as StarsIcon } from '../assets/images/icons/icon-stars.svg';
-import { ReactComponent as ArrowsOuterIcon } from '../assets/images/icons/icon-arrows-direction-outer.svg';
-import { ReactComponent as ArrowsInsideIcon } from '../assets/images/icons/icon-arrows-direction-inside.svg';
+import StarsIcon from '../assets/images/icons/icon-stars.svg?react';
+import ArrowsOuterIcon from '../assets/images/icons/icon-arrows-direction-outer.svg?react';
+import ArrowsInsideIcon from '../assets/images/icons/icon-arrows-direction-inside.svg?react';
 import { Button, TextArea } from '../elements/JSXElements';
 import { AppContext } from '../app/context';
 import { runResultsGenerator } from '../app/api';

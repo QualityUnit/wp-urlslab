@@ -1,8 +1,8 @@
 import { useI18n } from '@wordpress/react-i18n';
 import classNames from 'classnames';
 
-import { ReactComponent as LoaderAnim } from '../assets/images/ajax-loader.svg';
-import { ReactComponent as LoaderAnimWhite } from '../assets/images/ajax-loader-white.svg';
+import LoaderAnim from '../assets/images/ajax-loader.svg?react';
+import LoaderAnimWhite from '../assets/images/ajax-loader-white.svg?react';
 
 import '../assets/styles/components/_Loader.scss';
 

@@ -193,6 +193,63 @@ class Urlslab_Data_File extends Urlslab_Data {
 			'ods'   => 'application/vnd.oasis.opendocument.spreadsheet',
 		);
 
+	private const MEDIA_EXTENSIONS = array(
+		'jpg',
+		'jpeg',
+		'jpe',
+		'jfif',
+		'png',
+		'gif',
+		'bmp',
+		'webp',
+		'avif',
+		'avifs',
+		'heic',
+		'heif',
+		'svg',
+		'ico',
+		'tif',
+		'tiff',
+		'mp3',
+		'mp2',
+		'mpga',
+		'm4a',
+		'aac',
+		'flac',
+		'ogg',
+		'oga',
+		'opus',
+		'wav',
+		'wma',
+		'mid',
+		'midi',
+		'aif',
+		'aiff',
+		'ra',
+		'ram',
+		'mp4',
+		'm4v',
+		'mpeg',
+		'mpg',
+		'mpe',
+		'webm',
+		'ogv',
+		'mov',
+		'qt',
+		'avi',
+		'wmv',
+		'flv',
+		'mkv',
+		'3gp',
+		'vtt',
+		'woff',
+		'woff2',
+		'ttf',
+		'otf',
+		'eot',
+		'pdf',
+	);
+
 	private Urlslab_Data_File_Pointer $file_pointer;
 
 	private static array $system_url_paths = array();
@@ -618,7 +675,7 @@ class Urlslab_Data_File extends Urlslab_Data {
 			if ( strpos( $url_obj->get_url_path(), $system_url_obj->get_url_path() ) === 0 ) {
 				$url_path = substr( $url_obj->get_url_path(), strlen( $system_url_obj->get_url_path() ) );
 
-				$this->existing_local_file_path = realpath( $system_dir . $url_path );
+				$this->existing_local_file_path = self::get_media_file_path( $system_dir, $url_path );
 
 				return $this->existing_local_file_path;
 			}
@@ -629,10 +686,53 @@ class Urlslab_Data_File extends Urlslab_Data {
 		return $this->existing_local_file_path;
 	}
 
+	/**
+	 * @return string real path of existing media file located in the directory or empty string
+	 */
+	private static function get_media_file_path( string $directory, string $relative_path ): string {
+		if ( ! self::is_media_file_name( $relative_path ) ) {
+			return '';
+		}
+		$real_directory = realpath( $directory );
+		$real_path      = realpath( trailingslashit( $directory ) . ltrim( $relative_path, '/' ) );
+		if ( false === $real_directory || false === $real_path || ! is_file( $real_path ) || ! self::is_media_file_name( $real_path ) ) {
+			return '';
+		}
+
+		return $real_path;
+	}
+
+	/**
+	 * Only media files can be copied, stored or served by plugin. Never source codes, logs, backups or configuration.
+	 */
+	public static function is_media_file_name( string $file_name ): bool {
+		$base_name = basename( $file_name );
+
+		return ! str_contains( $file_name, '..' ) &&
+			   ! preg_match( '/[\x00-\x1F\x7F]/', $file_name ) &&
+			   ! str_starts_with( $base_name, '.' ) &&
+			   ! preg_match( '/\.(php\d*|phtml|phar|pht|phps|cgi|pl|py|rb|sh|aspx?|jspx?|shtml|htaccess)(\.|$)/i', $base_name ) &&
+			   in_array( strtolower( pathinfo( $base_name, PATHINFO_EXTENSION ) ), self::MEDIA_EXTENSIONS, true );
+	}
+
+	/**
+	 * @return string content type which is safe to send to browser
+	 */
+	public static function get_safe_content_type( string $content_type ): string {
+		$content_type = strtolower( trim( explode( ';', $content_type )[0] ) );
+		if ( preg_match( '/^(image|audio|video|font)\/[a-z0-9.+\-]+$/D', $content_type ) || in_array( $content_type, array( 'application/pdf', 'text/css', 'text/plain', 'application/javascript', 'application/font-woff', 'application/font-woff2', 'application/vnd.ms-fontobject' ), true ) ) {
+			return $content_type;
+		}
+
+		return 'application/octet-stream';
+	}
+
 	public function is_uploaded_file(): bool {
 		$file_name = $this->get_existing_local_file();
 
-		return ! empty( $file_name ) && str_starts_with( $file_name, wp_get_upload_dir()['basedir'] );
+		$upload_dir = realpath( wp_get_upload_dir()['basedir'] );
+
+		return ! empty( $file_name ) && false !== $upload_dir && str_starts_with( $file_name, trailingslashit( $upload_dir ) );
 	}
 
 	public function is_system_file(): bool {

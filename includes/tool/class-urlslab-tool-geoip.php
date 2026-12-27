@@ -34,7 +34,7 @@ class Urlslab_Tool_Geoip {
 					}
 				}
 
-				$result = @exec( 'tar -zvxf ' . wp_upload_dir()['basedir'] . '/geoip.tar.gz -C ' . wp_upload_dir()['basedir'] . ' --wildcards "*.mmdb" --strip-components 1' ); //phpcs:ignore
+				$result = @exec( 'tar -zvxf ' . escapeshellarg( wp_upload_dir()['basedir'] . '/geoip.tar.gz' ) . ' -C ' . escapeshellarg( wp_upload_dir()['basedir'] ) . ' --wildcards "*.mmdb" --strip-components 1' ); //phpcs:ignore
 				if ( false === $result || ! file_exists( wp_upload_dir()['basedir'] . '/GeoLite2-Country.mmdb' ) ) {
 					$widget->update_option( Urlslab_Widget_General::SETTING_NAME_GEOIP_DOWNLOAD, false );
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 import {
 	useInfiniteFetch, SortBy, Loader, Table, ModuleViewHeaderBottom, TooltipSortingFiltering, DateTimeFormat,
 } from '../lib/tableImports';

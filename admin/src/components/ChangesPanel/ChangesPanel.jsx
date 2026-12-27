@@ -34,6 +34,7 @@ const header = {
 };
 
 const changeRowOptions = { customSlug: 'changesPanel' };
+const emptyObject = {}; // stable reference for store selector
 const selectCheckboxOptions = { maxRows: 2 };
 
 function ChangesPanel( ) {
@@ -43,7 +44,7 @@ function ChangesPanel( ) {
 	const activeImageCompare = useTablePanels( ( state ) => state.imageCompare );
 
 	const setSelectedRows = useSelectRows( ( state ) => state.setSelectedRows );
-	const selectedRows = useSelectRows( ( state ) => state.selectedRows.changesPanel || {} );
+	const selectedRows = useSelectRows( ( state ) => state.selectedRows.changesPanel || emptyObject );
 	const { isSelected } = useChangeRow( changeRowOptions );
 	const chartDateState = useChangesChartDate();
 
@@ -78,12 +79,12 @@ function ChangesPanel( ) {
 	const showCompare = useCallback( ( cell ) => {
 		setSelectedRows( { ...useSelectRows.getState().selectedRows, changesPanel: {
 			[ cell.row.id ]: cell.row,
-			[ Number( cell.row.id ) + 1 ]: { ...cell.table.getRow( Number( cell.row.id ) + 1 ) },
+			[ Number( cell.row.id ) + 1 ]: cell.table.getRow( Number( cell.row.id ) + 1 ),
 		} } );
 		useTablePanels.setState( { imageCompare: true } );
 	}, [ setSelectedRows ] );
 
-	const { data, isSuccess, isLoading } = useQuery( {
+	const { data, isSuccess, isPending: isLoading } = useQuery( {
 		queryKey: [ 'changesPanel', 'table', slug ],
 		queryFn: async () => {
 			const result = await postFetch( slug, { only_changed: true } );

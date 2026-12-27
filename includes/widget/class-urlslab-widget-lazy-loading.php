@@ -67,6 +67,7 @@ class Urlslab_Widget_Lazy_Loading extends Urlslab_Widget {
 
 			status_header( 200 );
 			@header( 'Content-Type: text/html;charset=UTF-8' );
+			@header( 'X-Content-Type-Options: nosniff' );
 			@header( 'Content-length: ' . strlen( $content ) );
 			// $obj->get_cache_content() is already a sanitized and escaped code stored in the database. The purpose of this
 			// function is to return generated HTML Output of part of a webpage, so due to the fact that there is
@@ -362,7 +363,14 @@ class Urlslab_Widget_Lazy_Loading extends Urlslab_Widget {
 	}
 
 	public function get_video_shortcode_content( $atts = array(), $content = null, $tag = '' ) {
-		if ( ! preg_match( '/^[a-zA-Z0-9_-]+$/', $atts['videoid'] ) ) {
+		$atts = array_merge(
+			array(
+				'videoid'   => '',
+				'attribute' => '',
+			),
+			(array) $atts
+		);
+		if ( ! preg_match( '/^[a-zA-Z0-9_-]+$/D', $atts['videoid'] ) ) {
 			if ( $this->is_edit_mode() ) {
 				$atts['STATUS'] = __( 'Invalid videoid attribute!', 'urlslab' );
 
@@ -382,19 +390,32 @@ class Urlslab_Widget_Lazy_Loading extends Urlslab_Widget {
 			$atts['nl2br'] = false;
 		}
 		if ( $atts['nl2br'] ) {
-			return nl2br( urlslab_video_attribute( $atts['videoid'], $atts['attribute'] ) );
+			return nl2br( esc_html( urlslab_video_attribute( $atts['videoid'], $atts['attribute'] ) ) );
 		}
 
-		return urlslab_video_attribute( $atts['videoid'], $atts['attribute'] );
+		return esc_html( urlslab_video_attribute( $atts['videoid'], $atts['attribute'] ) );
 	}
 
 	public function the_content_lazy_loading( DOMDocument $document ) {
-		if ( is_admin() || is_404() ) {
+		if ( is_admin() || is_404() || ! $this->is_public_content() ) {
 			return;
 		}
 		if ( $this->get_option( self::SETTING_NAME_CONTENT_LAZY_LOADING ) ) {
 			$this->content_lazy_loading( $document );
 		}
+	}
+
+	/**
+	 * Stored fragments are served to everybody, so they must not be created from pages visible just to some visitors.
+	 */
+	private function is_public_content(): bool {
+		if ( is_user_logged_in() || is_preview() || ( isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' !== $_SERVER['REQUEST_METHOD'] ) || ( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ) ) {
+			return false;
+		}
+
+		$post = get_post();
+
+		return empty( $post ) || empty( $post->post_password );
 	}
 
 	private function content_lazy_loading( DOMDocument $document ) {

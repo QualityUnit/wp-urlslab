@@ -21,15 +21,17 @@ jobs:
 
     steps:
       - name: Checkout Tag
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag }}
 
       - name: Verify Version Matches Tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          if [[ "$PACKAGE_VERSION" != "${{ inputs.tag }}" ]]; then
-            echo "package.json version ($PACKAGE_VERSION) does not match tag ${{ inputs.tag }}"
+          if [[ "$PACKAGE_VERSION" != "$INPUT_TAG" ]]; then
+            echo "package.json version ($PACKAGE_VERSION) does not match tag $INPUT_TAG"
             exit 1
           fi
           grep -q "Stable tag: ${PACKAGE_VERSION}" readme.txt || { echo "readme.txt Stable tag mismatch"; exit 1; }
@@ -41,10 +43,10 @@ jobs:
         with:
           php-version: "8.1"
 
-      - name: Setup Node.js 20.x
-        uses: actions/setup-node@v6
+      - name: Setup Node.js 24.x
+        uses: actions/setup-node@v7
         with:
-          node-version: "20.x"
+          node-version: 24
           cache: "yarn"
 
       - name: Install SVN
@@ -62,7 +64,7 @@ jobs:
         run: bash "${GITHUB_WORKSPACE}/.github/scripts/build-zip.sh"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.PACKAGE_VERSION }}
           files: urlslab-*.zip

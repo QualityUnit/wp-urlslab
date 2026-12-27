@@ -65,10 +65,10 @@ export default function useChangeRow( { customSlug, successCallbacks } = {} ) {
 			const rsp = response;
 			if ( rsp.ok ) {
 				if ( updateAll ) {
-					queryClient.invalidateQueries( [ slug ] );
+					queryClient.invalidateQueries( { queryKey: [ slug ] } );
 				}
 				if ( ! updateAll ) {
-					queryClient.invalidateQueries( [ slug, filters, sorting ] );
+					queryClient.invalidateQueries( { queryKey: [ slug, filters, sorting ] } );
 				}
 				if ( successCallbacks?.onInsert ) {
 					successCallbacks.onInsert();
@@ -189,16 +189,16 @@ export default function useChangeRow( { customSlug, successCallbacks } = {} ) {
 			const { ok } = response;
 			if ( ok ) {
 				setNotification( cell ? cell.row.original[ paginationId ] : editedRow[ paginationId ], { message: `${ __( 'Row', 'urlslab' ) }${ id ? ' “' + id + '”' : '' } ${ __( 'has been updated', 'urlslab' ) }`, status: 'success' } );
-				queryClient.invalidateQueries( [ slug ] );
+				queryClient.invalidateQueries( { queryKey: [ slug ] } );
 
 				if ( editedTableSlug ) {
-					queryClient.invalidateQueries( [ originSlug ] );
+					queryClient.invalidateQueries( { queryKey: [ originSlug ] } );
 				}
 
 				// invalidate other related queries which may have cached data
 				if ( relatedQueries.length ) {
 					relatedQueries.forEach( ( query ) => {
-						queryClient.invalidateQueries( [ query ] );
+						queryClient.invalidateQueries( { queryKey: [ query ] } );
 					} );
 				}
 
@@ -330,13 +330,13 @@ export default function useChangeRow( { customSlug, successCallbacks } = {} ) {
 
 				// invalidate current query if we are working with source table query
 				if ( sourceTableInfo.slug ) {
-					queryClient.invalidateQueries( [ originSlug ] );
+					queryClient.invalidateQueries( { queryKey: [ originSlug ] } );
 				}
 
 				// invalidate other related queries which may have cached data
 				if ( relatedQueries.length ) {
 					relatedQueries.forEach( ( query ) => {
-						queryClient.invalidateQueries( [ query ] );
+						queryClient.invalidateQueries( { queryKey: [ query ] } );
 					} );
 				}
 
@@ -349,12 +349,12 @@ export default function useChangeRow( { customSlug, successCallbacks } = {} ) {
 
 			if ( rowIndex === 1 ) {
 				if ( ! updateAll ) {
-					queryClient.invalidateQueries( [ slug, filtersArray( filters ), sorting ] );
-					queryClient.invalidateQueries( [ slug, 'count' ] );
+					queryClient.invalidateQueries( { queryKey: [ slug, filtersArray( filters ), sorting ] } );
+					queryClient.invalidateQueries( { queryKey: [ slug, 'count' ] } );
 					return false;
 				}
-				queryClient.invalidateQueries( [ slug ] );
-				queryClient.invalidateQueries( [ slug, 'count' ] );
+				queryClient.invalidateQueries( { queryKey: [ slug ] } );
+				queryClient.invalidateQueries( { queryKey: [ slug, 'count' ] } );
 			}
 
 			if ( ! ok ) {

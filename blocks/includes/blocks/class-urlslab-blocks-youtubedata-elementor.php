@@ -186,7 +186,7 @@ class Urlslab_Blocks_YouTubeData_Elementor extends Widget_Base {
 				break;
 			case ( 'captions' ):
 			case ( 'captions_text' ):
-				$captions = nl2br( $obj_video->get_captions() );
+				$captions = nl2br( esc_html( $obj_video->get_captions() ) );
 				echo "<div itemprop='transcript' class='urlslab-block-" . esc_attr( $this->slug ) . "-captions'>" . $captions . "</div>"; // @codingStandardsIgnoreLine
 				break;
 			default:

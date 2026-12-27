@@ -246,7 +246,7 @@ class Urlslab_Widget_Urls extends Urlslab_Widget {
 					}
 
 					if ( empty( $screenshot_url ) ) {
-						return ' <!-- URLSLAB processing ' . $urlslab_atts['url'] . ' -->';
+						return ' <!-- URLSLAB processing ' . esc_html( $urlslab_atts['url'] ) . ' -->';
 					}
 
 					return $this->render_screenshot_shortcode(

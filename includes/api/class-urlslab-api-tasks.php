@@ -146,11 +146,12 @@ class Urlslab_Api_Tasks extends Urlslab_Api_Table {
 					'required'          => false,
 					'default'           => 5,
 					'validate_callback' => function ( $param ) {
-						return is_numeric( $param );
+						return is_numeric( $param ) && 0 < $param && 60 >= $param;
 					},
 				),
 			),
-			'permission_callback' => array( $this, 'get_items_permissions_check' ),
+			// task is also executed by this request
+			'permission_callback' => array( $this, 'update_item_permissions_check' ),
 		);
 	}
 

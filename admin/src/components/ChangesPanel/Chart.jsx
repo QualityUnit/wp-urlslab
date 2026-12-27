@@ -1,7 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 
-import { memo, useCallback, useState } from 'react';
+import { Fragment, memo, useCallback, useState } from 'react';
 import {
 	AreaChart,
 	Area,
@@ -136,6 +136,7 @@ const Chart = ( { data, header, useChangesChartDate } ) => {
 				width={ 1400 }
 				height={ 300 }
 				data={ data }
+				accessibilityLayer={ false } // focus of controls in legend would open tooltip
 				margin={ {
 					top: 24,
 					left: 24,
@@ -154,16 +155,16 @@ const Chart = ( { data, header, useChangesChartDate } ) => {
 						} )
 					}
 				</defs>
-				<CartesianGrid />
+				<CartesianGrid yAxisId="status_code" />
 				<XAxis dataKey="last_seen" includeHidden={ true } tick={ <XAxisTick /> } />
 				<Tooltip content={ renderTooltip } />
-				<Legend content={ renderLegend } align="left" verticalAlign="top" />
+				<Legend content={ renderLegend } itemSorter={ null } align="left" verticalAlign="top" />
 				{
 					Object.entries( chart ).map( ( [ key, color ] ) => {
-						return <>
+						return <Fragment key={ key }>
 							<YAxis hide={ true } yAxisId={ key } domain={ [ 'dataMin', 'dataMax' ] }
 								scale={ key === 'load_duration' ? 'time' : 'auto' } />
-							<Area type="monotone" key={ key }
+							<Area type="monotone"
 								name={ `${ header[ key ] } ${ key === 'status_code' ? 'hidden' : '' }` } yAxisId={ key }
 								hide={ lineVisibility[ key ] } dataKey={ key } stroke={ color } strokeWidth={ 4 }
 								fill={ `url(#fill-${ key })` } dot={ false }
@@ -173,7 +174,7 @@ const Chart = ( { data, header, useChangesChartDate } ) => {
 									strokeWidth: 4,
 									r: 10,
 								} } />
-						</>;
+						</Fragment>;
 					} )
 				}
 			</AreaChart>

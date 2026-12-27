@@ -1,6 +1,6 @@
 import { useMemo, useCallback, useState, useRef, useEffect, memo, createContext, useContext } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 
 import useClickOutside from '../hooks/useClickOutside';
 import useTags from '../hooks/useTags';
@@ -301,7 +301,7 @@ const TagsPopupContent = memo( () => {
 				let returnedTag = await response.json();
 				returnedTag = { value: returnedTag.label_id, label: returnedTag.name, ...returnedTag };
 				setSelectedTags( ( s ) => [ ...s, returnedTag ] );
-				queryClient.invalidateQueries( [ 'label' ], { refetchType: 'all' } );
+				queryClient.invalidateQueries( { queryKey: [ 'label' ], refetchType: 'all' } );
 			}
 
 			setAddingNewTag( false );

@@ -4,7 +4,7 @@ import hexToHSL from '../lib/hexToHSL';
 
 export default function useTags( ) {
 	const queryClient = useQueryClient();
-	const { data: tagsData, refetch, isSuccess, isRefetching, isLoading, isError } = useQuery( {
+	const { data: tagsData, refetch, isSuccess, isRefetching, isPending: isLoading, isError } = useQuery( {
 		queryKey: [ 'label', 'menu' ],
 		queryFn: async () => {
 			const tagsFetch = await postFetch( 'label', { rows_per_page: 50 } );

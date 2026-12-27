@@ -292,6 +292,21 @@ class Urlslab_Api_Redirects extends Urlslab_Api_Table {
 	}
 
 
+	/**
+	 * Redirects are written to .htaccess file and can redirect all visitors to any website
+	 */
+	public function update_item_permissions_check( $request ) {
+		return $this->admin_permission_check( $request );
+	}
+
+	public function create_item_permissions_check( $request ) {
+		return $this->update_item_permissions_check( $request );
+	}
+
+	public function delete_item_permissions_check( $request ) {
+		return $this->update_item_permissions_check( $request );
+	}
+
 	public function get_row_object( $params = array(), $loaded_from_db = true ): Urlslab_Data {
 		return new Urlslab_Data_Redirect( $params, $loaded_from_db );
 	}

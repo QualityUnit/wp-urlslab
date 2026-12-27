@@ -45,8 +45,8 @@ function ContentGapMonitoringPanel() {
 		handleClose();
 		const response = await postFetch( `${ tableSlug }/create`, currentData );
 		if ( response.ok ) {
-			queryClient.invalidateQueries( [ tableSlug ] );
-			queryClient.invalidateQueries( [ activeTable ] );
+			queryClient.invalidateQueries( { queryKey: [ tableSlug ] } );
+			queryClient.invalidateQueries( { queryKey: [ activeTable ] } );
 			setNotification( 'new_queries', { message: 'Queries added successfully…', status: 'success' } );
 		}
 	}, [ currentData, activeTable, handleClose, queryClient, setSelectedRows ] );

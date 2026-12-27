@@ -114,8 +114,8 @@ const RefreshCharts = memo( () => {
 	const fetchingChartsData = useFetchingChartsData( queryData );
 
 	const refreshCharts = useCallback( () => {
-		queryClient.invalidateQueries( [ 'web-vitals/charts/metric-type' ] );
-		queryClient.invalidateQueries( [ 'web-vitals/charts/country' ] );
+		queryClient.invalidateQueries( { queryKey: [ 'web-vitals/charts/metric-type' ] } );
+		queryClient.invalidateQueries( { queryKey: [ 'web-vitals/charts/country' ] } );
 	}, [ queryClient ] );
 
 	return (

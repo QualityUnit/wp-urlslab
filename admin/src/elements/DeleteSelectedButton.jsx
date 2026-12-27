@@ -8,10 +8,12 @@ import Button from '@mui/joy/Button';
 import useSelectRows from '../hooks/useSelectRows';
 import useTableStore from '../hooks/useTableStore';
 
+const emptyObject = {}; // stable reference for store selector
+
 function DeleteSelectedButton() {
 	const { __ } = useI18n();
 	const slug = useTableStore( ( state ) => state.activeTable );
-	const selectedRows = useSelectRows( ( state ) => state.selectedRows[ slug ] || {} );
+	const selectedRows = useSelectRows( ( state ) => state.selectedRows[ slug ] || emptyObject );
 	const activatePanel = useTablePanels( ( state ) => state.activatePanel );
 
 	if ( selectedRows && Object.keys( selectedRows ).length > 0 ) {

@@ -12,28 +12,19 @@ const availableBlocks = [
 	'faqs',
 ];
 
-function makeBlock( block ) {
-	return {
-		...defaultConfig,
-		entry: {
-			[ block ]: path.join( __dirname, `src/blocks/${ block }/index.js` ),
-			[ `${ block }-editor` ]: path.join( __dirname, `src/blocks/${ block }/editor.scss` ),
-		},
-	};
-}
+const entry = {
+	components: path.join( __dirname, `src/components/components.scss` ),
+};
 
-const buildData = [];
-availableBlocks.forEach( ( element ) => {
-	if ( fs.existsSync( path.join( __dirname, `src/blocks/${ element }/index.js` ) ) ) {
-		buildData.push( makeBlock( element ) );
+availableBlocks.forEach( ( block ) => {
+	if ( fs.existsSync( path.join( __dirname, `src/blocks/${ block }/index.js` ) ) ) {
+		entry[ block ] = path.join( __dirname, `src/blocks/${ block }/index.js` );
+		entry[ `${ block }-editor` ] = path.join( __dirname, `src/blocks/${ block }/editor.scss` );
 	}
 } );
 
-const componentsConfig = {
+// keep all entries in one config, every config cleans the output directory and would remove files of the others
+module.exports = {
 	...defaultConfig,
-	entry: {
-		components: path.join( __dirname, `src/components/components.scss` ),
-	},
+	entry,
 };
-
-module.exports = [ ...buildData, componentsConfig ];

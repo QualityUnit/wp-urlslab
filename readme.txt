@@ -141,6 +141,10 @@ Most WordPress plugins are designed to work with any theme. However, compatibili
 
 If your website breaks after activating or updating a plugin, first deactivate the plugin to see if it resolves the issue. If your site is still broken, you may need to restore a backup of your website from before the plugin was activated or updated. Once you've restored your site, contact the plugin developer and provide details about the issue so they can investigate and resolve the problem. In the meantime, you may want to look for an alternative plugin with similar functionality.
 
+**My website is behind a CDN or a reverse proxy. How does the plugin detect the IP address of the visitor?**
+
+Headers with the forwarded IP address are used only if the request was delivered by a trusted proxy, because anybody can send them. Cloudflare and proxies in private networks are trusted automatically. If you use another public proxy (e.g. Amazon CloudFront), add its addresses to `wp-config.php`: `define( 'URLSLAB_TRUSTED_PROXIES', '203.0.113.10, 198.51.100.0/24' );`
+
 == Changelog ==
 
 = 2.132.7 - 2026-11-22 =

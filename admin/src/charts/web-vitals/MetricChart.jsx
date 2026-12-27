@@ -12,7 +12,7 @@ import { WebVitalsChartsContext } from '../WebVitalsCharts';
 
 const MetricChart = memo( () => {
 	const { slug, queryData, selectedMetric } = useContext( WebVitalsChartsContext );
-	const { data, isSuccess: isSuccessChartData, isLoading: isLoadingChartData, isFetching: isFetchingChartData } = useChartQuery( 'web-vitals/charts/metric-type', queryData, chartDataFormatMetric );
+	const { data, isSuccess: isSuccessChartData, isPending: isLoadingChartData, isFetching: isFetchingChartData } = useChartQuery( 'web-vitals/charts/metric-type', queryData, chartDataFormatMetric );
 	const { isSuccessColumnTypes, isLoadingColumnTypes } = useColumnTypesQuery( slug );
 
 	const isLoading = isLoadingChartData || isLoadingColumnTypes;

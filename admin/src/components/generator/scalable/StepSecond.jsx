@@ -16,7 +16,7 @@ import useAIGenerator, {
 import { scalableGeneratorImportKeywords, newPromptDefaults, savePromptTemplate } from '../generatorUtils';
 import { ScalableGeneratorContext } from './ContentGeneratorScalable';
 
-import { ReactComponent as IconStars } from '../../../assets/images/icons/icon-stars.svg';
+import IconStars from '../../../assets/images/icons/icon-stars.svg?react';
 import DataBox from '../../../elements/DataBox';
 import StepNavigation, { StepNavigationHeader } from '../../StepNavigation';
 

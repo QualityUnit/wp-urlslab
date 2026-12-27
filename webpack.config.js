@@ -3,9 +3,8 @@
  */
 
 const path = require('path');
-const OptimizeCssAssetsPlugin = require('image-minimizer-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
-const ImageMinimizerPlugin = require('image-minimizer-webpack-plugin');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 
 assetsFolder = 'assets';
@@ -34,25 +33,17 @@ module.exports = {
       {
         test: /\.((c|sa|sc)ss)$/i,
         use: [
-          { loader: 'file-loader', options: { name: 'css/[name].css' } },
-          'extract-loader',
-          { loader: 'css-loader', options: { esModule: false } },
+          MiniCssExtractPlugin.loader,
+          'css-loader',
           'postcss-loader',
           'sass-loader',
         ],
       },
       {
-        test: /\.worker\.js$/,
-        use: { loader: "worker-loader" },
-      },
-      {
         test: /\.(png|gif|jpg|jpeg|svg)$/,
-        use: [
-          {
-            loader: 'url-loader',
-            options: { name: 'images/[name].[ext]', publicPath: '../', limit: 8192 },
-          },
-        ],
+        type: 'asset',
+        generator: { filename: 'images/[name][ext]' },
+        parser: { dataUrlCondition: { maxSize: 8192 } },
       },
       {
         test: /\.js$/,
@@ -61,47 +52,29 @@ module.exports = {
       },
       {
         test: /\.(ttf|woff|woff2)$/,
-        use: [
-          {
-            loader: 'url-loader',
-            options: { name: 'fonts/[name].[ext]', publicPath: '../', limit: 8192 },
-          },
-        ],
+        type: 'asset',
+        generator: { filename: 'fonts/[name][ext]' },
+        parser: { dataUrlCondition: { maxSize: 8192 } },
       },
     ],
   },
   optimization: {
-    minimizer: [
-      '...',
-      new ImageMinimizerPlugin({
-        minimizer: {
-          implementation: ImageMinimizerPlugin.imageminMinify,
-          options: {
-            // Lossless optimization with custom option
-            // Feel free to experiment with options for better result for you
-            plugins: [
-              ['gifsicle', { interlaced: true }],
-              ['jpegtran', { progressive: true }],
-              ['optipng', { optimizationLevel: 5 }],
-              // Svgo configuration here https://github.com/svg/svgo#configuration
-              [
-                'svgo',
-                {
-                  plugins: [
-                    {
-                      name: 'removeViewBox',
-                      active: false,
-                    },
-                  ],
-                },
-              ],
-            ],
-          },
+    splitChunks: {
+      cacheGroups: {
+        // every scss file from the main entry has its own css file
+        default: false,
+        defaultVendors: false,
+        styles: {
+          type: 'css/mini-extract',
+          name: ( module ) => path.basename( module.identifier().split( '!' ).pop().split( '|' )[0], '.scss' ),
+          chunks: 'all',
+          enforce: true,
         },
-      }),
-    ],
+      },
+    },
   },
   plugins: [
+    new MiniCssExtractPlugin({ filename: 'css/[name].css' }),
     new CleanWebpackPlugin({
       // dry: true,
       verbose: true,

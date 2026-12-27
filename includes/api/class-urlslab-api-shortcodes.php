@@ -169,6 +169,11 @@ class Urlslab_Api_Shortcodes extends Urlslab_Api_Table {
 		return new Urlslab_Data_Generator_Shortcode( $params, $loaded_from_db );
 	}
 
+	protected function validate_item( Urlslab_Data $row ) {
+		parent::validate_item( $row );
+		$this->sanitize_html_columns( $row, array( 'default_value', 'template' ) );
+	}
+
 	public function get_editable_columns(): array {
 		return array(
 			'shortcode_name',

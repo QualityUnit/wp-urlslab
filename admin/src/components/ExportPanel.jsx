@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@wordpress/react-i18n';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -24,7 +24,8 @@ function ExportPanel( props ) {
 	}
 	const paginationId = useTableStore( ( state ) => state.tables[ slug ]?.paginationId );
 	const { columnTypes } = useColumnTypesQuery( slug );
-	const data = useTableStore( ( state ) => state.tables[ slug ]?.data?.pages?.flat() );
+	const pages = useTableStore( ( state ) => state.tables[ slug ]?.data?.pages );
+	const data = useMemo( () => pages?.flat(), [ pages ] );
 	const deleteCSVCols = useTablePanels( ( state ) => state.deleteCSVCols );
 	const header = useTableStore( ( state ) => state.tables[ slug ]?.header );
 	const activefilters = filters ? Object.keys( filters ) : null;

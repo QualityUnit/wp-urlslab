@@ -172,8 +172,8 @@ class Urlslab_Url {
 		if ( preg_match( '/^(bitcoin|ftp|ftps|geo|im|irc|ircs|magnet|mailto|matrix|mms|news|nntp|openpgp4fpr|sftp|sip|sms|smsto|ssh|tel|urn|webcal|wtai|xmpp):/', $input_url ) ) {
 			throw new Exception( 'protocol handlers as url not supported' );
 		}
-		if ( str_starts_with( $input_url, 'javascript:' ) ) {
-			throw new Exception( 'javascript as url not supported' );
+		if ( preg_match( '/^[\x00-\x20]*(j\s*a\s*v\s*a|v\s*b)\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i', $input_url ) || preg_match( '/^[\x00-\x20]*data:/i', $input_url ) ) {
+			throw new Exception( 'javascript or data as url not supported' );
 		}
 		$parsed_url = wp_parse_url( $input_url );
 		if ( ! $parsed_url ) {
@@ -408,8 +408,14 @@ class Urlslab_Url {
 
 	public function get_request_as_json() {
 		$result = array();
-		foreach ( $_REQUEST as $key => $value ) {
-			$result[ $key ] = is_array( $value ) ? array_map( 'sanitize_text_field', $value ) : sanitize_text_field( $value );
+		// Only query string is logged, cookies and submitted forms can contain passwords or personal data.
+		foreach ( $_GET as $key => $value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$key = sanitize_text_field( (string) $key );
+			if ( preg_match( '/pass|pwd|token|secret|nonce|auth|session|signature|credential|api_?key|^(key|code|sid|sig|hash|login|log)$/i', $key ) ) {
+				$result[ $key ] = '***';
+			} else {
+				$result[ $key ] = map_deep( $value, 'sanitize_text_field' );
+			}
 		}
 
 		if ( empty( $result ) ) {

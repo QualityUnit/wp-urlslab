@@ -101,7 +101,7 @@ function ImportPanel() {
 		stopImport.current = true;
 		handleClose();
 		if ( invalidateQuery === 'invalidate' ) {
-			queryClient.invalidateQueries( [ slug ] );
+			queryClient.invalidateQueries( { queryKey: [ slug ] } );
 		}
 	};
 
@@ -109,7 +109,7 @@ function ImportPanel() {
 		setImportStatus( val );
 
 		if ( importCounter === 0 ) {
-			queryClient.invalidateQueries( [ slug ] );
+			queryClient.invalidateQueries( { queryKey: [ slug ] } );
 		}
 
 		if ( val === 100 ) {

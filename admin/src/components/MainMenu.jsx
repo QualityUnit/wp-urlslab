@@ -8,8 +8,8 @@ import useTableStore from '../hooks/useTableStore';
 import useTablePanels from '../hooks/useTablePanels';
 import useModulesGroups from '../hooks/useModulesGroups';
 
-import { ReactComponent as ModulesIcon } from '../assets/images/menu-icon-modules.svg';
-import { ReactComponent as SettingsIcon } from '../assets/images/menu-icon-settings.svg';
+import ModulesIcon from '../assets/images/menu-icon-modules.svg?react';
+import SettingsIcon from '../assets/images/menu-icon-settings.svg?react';
 
 import Tooltip from '@mui/joy/Tooltip';
 

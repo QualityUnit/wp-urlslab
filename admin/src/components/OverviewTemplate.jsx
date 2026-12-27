@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { __ } from '@wordpress/i18n/';
+import { __ } from '@wordpress/i18n';
 
 import AboutIcon from '../assets/images/icons/icon-overview-about.svg';
 import IntegrateIcon from '../assets/images/icons/icon-overview-integrate.svg';

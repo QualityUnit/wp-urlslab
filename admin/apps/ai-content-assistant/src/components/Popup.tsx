@@ -1,10 +1,10 @@
 import React, { useCallback, useContext, useState } from 'react';
 import { __ } from '@wordpress/i18n';
 
-import { ReactComponent as AiGeneratorIcon } from '../assets/images/icons/urlslab-generator.svg';
-import { ReactComponent as CloseIcon } from '../assets/images/icons/icon-close.svg';
-import { ReactComponent as StarsIcon } from '../assets/images/icons/icon-stars.svg';
-import { ReactComponent as LoadingIcon } from '../assets/images/icons/icon-loading.svg';
+import AiGeneratorIcon from '../assets/images/icons/urlslab-generator.svg?react';
+import CloseIcon from '../assets/images/icons/icon-close.svg?react';
+import StarsIcon from '../assets/images/icons/icon-stars.svg?react';
+import LoadingIcon from '../assets/images/icons/icon-loading.svg?react';
 import { Button } from '../elements/JSXElements';
 import MainSettings from './MainSettings';
 import AdvancedSettings from './AdvancedSettings';

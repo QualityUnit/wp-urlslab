@@ -114,6 +114,11 @@ class Urlslab_Blocks {
 	public static function shortcode_params( $params ) {
 		$shortcode_params = '';
 		foreach ( $params as $param => $value ) {
+			if ( is_array( $value ) || is_object( $value ) ) {
+				continue;
+			}
+			// value must not be able to close the attribute or the shortcode
+			$value             = str_replace( array( '"', '[', ']', '<', '>' ), array( '&quot;', '&#91;', '&#93;', '&lt;', '&gt;' ), (string) $value );
 			$shortcode_params .= " {$param}=\"{$value}\"";
 		}
 		return $shortcode_params;
