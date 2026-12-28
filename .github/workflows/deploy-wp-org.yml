@@ -70,9 +70,17 @@ jobs:
           files: urlslab-*.zip
           body_path: temp-changelog-from-readme.txt
 
+      # The publish script comes from the branch this workflow runs on, so it can be fixed without moving the tag.
+      - name: Checkout Publish Script
+        uses: actions/checkout@v7
+        with:
+          path: .release-tools
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
       - name: Deploy to WordPress.org
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           PLUGIN_VERSION: ${{ env.PACKAGE_VERSION }}
-        run: bash "${GITHUB_WORKSPACE}/.github/scripts/publish-to-wordpress-org.sh"
+        run: bash "${GITHUB_WORKSPACE}/.release-tools/.github/scripts/publish-to-wordpress-org.sh"
