@@ -42,7 +42,7 @@
     "eslint-plugin-jsx-a11y": "^6",
     "eslint-plugin-react": "^7",
     "eslint-plugin-react-hooks": "^4",
-    "marked": "^18.4.4",
+    "marked": "^18.4.5",
     "mini-css-extract-plugin": "^2",
     "postcss": "^8",
     "postcss-loader": "^8",
